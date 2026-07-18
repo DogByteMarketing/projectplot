@@ -47,19 +47,58 @@ class API {
    */
   public function init() {
     add_action('rest_api_init', array($this, 'register_routes'));
+    add_action('profile_update', array($this, 'maybe_bump_token_version_on_profile_update'), 10, 2);
+    add_action('after_password_reset', array($this, 'bump_token_version_for_user'), 10, 1);
+  }
+
+  /**
+   * Invalidate JWTs when the WordPress password hash changes.
+   *
+   * @param int      $user_id
+   * @param \WP_User $old_user
+   * @return void
+   */
+  public function maybe_bump_token_version_on_profile_update($user_id, $old_user) {
+    $user_id = (int) $user_id;
+    if ($user_id <= 0 || !($old_user instanceof \WP_User)) {
+      return;
+    }
+    $user = get_userdata($user_id);
+    if (!$user) {
+      return;
+    }
+    if ((string) $old_user->user_pass !== (string) $user->user_pass) {
+      JWT::bump_token_version($user_id);
+    }
+  }
+
+  /**
+   * @param \WP_User $user
+   * @return void
+   */
+  public function bump_token_version_for_user($user) {
+    if ($user instanceof \WP_User) {
+      JWT::bump_token_version((int) $user->ID);
+    }
   }
 
   public function register_routes() {
-    register_rest_route('projectplot/v1', '/clickup/webhook/', array(
+    register_rest_route('projectplot/v1', '/auth/login', array(
       'methods'             => 'POST',
-      'callback'            => array($this, 'get_payload'),
-      'permission_callback' => array($this, 'validate_token'),
+      'callback'            => array($this, 'auth_login'),
+      'permission_callback' => '__return_true',
+    ));
+
+    register_rest_route('projectplot/v1', '/users', array(
+      'methods'             => 'GET',
+      'callback'            => array($this, 'get_assignable_users'),
+      'permission_callback' => array($this, 'validate_request_auth'),
     ));
 
     register_rest_route('projectplot/v1', '/tasks', array(
       'methods'             => 'GET',
       'callback'            => array($this, 'get_tasks'),
-      'permission_callback' => array($this, 'validate_api_token'),
+      'permission_callback' => array($this, 'validate_request_auth'),
       'args'                => array(
         'status' => array(
           'required'          => false,
@@ -71,13 +110,13 @@ class API {
     register_rest_route('projectplot/v1', '/tasks', array(
       'methods'             => 'POST',
       'callback'            => array($this, 'create_task'),
-      'permission_callback' => array($this, 'validate_api_token'),
+      'permission_callback' => array($this, 'validate_request_auth'),
     ));
 
     register_rest_route('projectplot/v1', '/tasks/(?P<id>\d+)', array(
       'methods'             => 'GET',
       'callback'            => array($this, 'get_task'),
-      'permission_callback' => array($this, 'validate_api_token'),
+      'permission_callback' => array($this, 'validate_request_auth'),
       'args'                => array(
         'id' => array(
           'required'          => true,
@@ -89,7 +128,7 @@ class API {
     register_rest_route('projectplot/v1', '/tasks/(?P<id>\d+)', array(
       'methods'             => 'PATCH',
       'callback'            => array($this, 'update_task'),
-      'permission_callback' => array($this, 'validate_api_token'),
+      'permission_callback' => array($this, 'validate_request_auth'),
       'args'                => array(
         'id' => array(
           'required'          => true,
@@ -97,161 +136,317 @@ class API {
         ),
       ),
     ));
+
+    register_rest_route('projectplot/v1', '/tasks/(?P<id>\d+)', array(
+      'methods'             => 'DELETE',
+      'callback'            => array($this, 'delete_task_by_id'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+      'args'                => array(
+        'id' => array(
+          'required'          => true,
+          'validate_callback' => function($param) { return is_numeric($param); },
+        ),
+      ),
+    ));
+
+    register_rest_route('projectplot/v1', '/media', array(
+      'methods'             => 'POST',
+      'callback'            => array($this, 'upload_media'),
+      'permission_callback' => array($this, 'validate_media_upload'),
+    ));
+
+    register_rest_route('projectplot/v1', '/settings', array(
+      'methods'             => 'GET',
+      'callback'            => array($this, 'get_settings'),
+      'permission_callback' => array($this, 'validate_manage_settings'),
+    ));
+
+    register_rest_route('projectplot/v1', '/settings', array(
+      'methods'             => 'PATCH',
+      'callback'            => array($this, 'update_settings'),
+      'permission_callback' => array($this, 'validate_manage_settings'),
+    ));
   }
-  
+
   /**
-   * Validate API token for other API clients (Bearer or X-ProjectPlot-Token header).
+   * Permission check for plugin settings (admins only).
+   *
+   * @param  \WP_REST_Request $request
+   * @return bool
+   */
+  public function validate_manage_settings(\WP_REST_Request $request) {
+    if (!$this->authenticate_request($request)) {
+      return false;
+    }
+    return current_user_can('manage_options');
+  }
+
+  /**
+   * GET /settings
+   *
+   * @param  \WP_REST_Request $request
+   * @return \WP_REST_Response
+   */
+  public function get_settings(\WP_REST_Request $request) {
+    return rest_ensure_response(Utils::get_settings_payload());
+  }
+
+  /**
+   * PATCH /settings
+   *
+   * @param  \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function update_settings(\WP_REST_Request $request) {
+    $body = $request->get_json_params();
+    if (!is_array($body)) {
+      return new \WP_Error(
+        'projectplot_invalid_settings',
+        __('Invalid settings payload.', 'projectplot'),
+        array('status' => 400)
+      );
+    }
+
+    $current = Utils::get_settings_payload();
+    $next    = Utils::sanitize_settings_payload($body, $current);
+    Utils::update_options($next);
+
+    Log::debug('ProjectPlot settings updated via REST.');
+
+    return rest_ensure_response($next);
+  }
+
+  /**
+   * Desktop login: username/password → JWT.
+   *
+   * @param  \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function auth_login(\WP_REST_Request $request) {
+    $rate = $this->check_login_rate_limit($request);
+    if (is_wp_error($rate)) {
+      return $rate;
+    }
+
+    $params = $request->get_json_params();
+    if (!is_array($params)) {
+      $params = array();
+    }
+
+    $username = isset($params['username']) ? sanitize_text_field((string) $params['username']) : '';
+    $password = isset($params['password']) ? (string) $params['password'] : '';
+
+    if ($username === '' || $password === '') {
+      $this->record_login_failure($request, $username);
+      return new \WP_Error(
+        'projectplot_invalid_credentials',
+        __('Invalid username or password.', 'projectplot'),
+        array('status' => 401)
+      );
+    }
+
+    $user = wp_authenticate($username, $password);
+    if (is_wp_error($user)) {
+      $this->record_login_failure($request, $username);
+      return new \WP_Error(
+        'projectplot_invalid_credentials',
+        __('Invalid username or password.', 'projectplot'),
+        array('status' => 401)
+      );
+    }
+
+    if (!user_can($user, 'edit_posts')) {
+      $this->record_login_failure($request, $username);
+      return new \WP_Error(
+        'projectplot_forbidden',
+        __('This account cannot access ProjectPlot.', 'projectplot'),
+        array('status' => 403)
+      );
+    }
+
+    $this->clear_login_failures($request, $username);
+    $token = JWT::encode((int) $user->ID);
+
+    return rest_ensure_response(array(
+      'token' => $token,
+      'user'  => $this->user_payload($user),
+    ));
+  }
+
+  /**
+   * Client IP for rate limiting (best effort behind proxies).
+   *
+   * @param \WP_REST_Request $request
+   * @return string
+   */
+  private function login_client_ip(\WP_REST_Request $request) {
+    $forwarded = $request->get_header('X-Forwarded-For');
+    if (is_string($forwarded) && $forwarded !== '') {
+      $parts = explode(',', $forwarded);
+      $ip = trim($parts[0]);
+      if (filter_var($ip, FILTER_VALIDATE_IP)) {
+        return $ip;
+      }
+    }
+    $remote = isset($_SERVER['REMOTE_ADDR'])
+      ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))
+      : '';
+    return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '0.0.0.0';
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @param string           $username
+   * @return string
+   */
+  private function login_rate_key(\WP_REST_Request $request, $username = '') {
+    $ip = $this->login_client_ip($request);
+    $user_part = $username !== '' ? strtolower($username) : '';
+    return 'pp_login_' . md5($ip . '|' . $user_part);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return true|\WP_Error
+   */
+  private function check_login_rate_limit(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $username = is_array($params) && isset($params['username'])
+      ? sanitize_text_field((string) $params['username'])
+      : '';
+    $key = $this->login_rate_key($request, $username);
+    $data = get_transient($key);
+    if (!is_array($data)) {
+      return true;
+    }
+    $failures = isset($data['failures']) ? (int) $data['failures'] : 0;
+    $locked_until = isset($data['locked_until']) ? (int) $data['locked_until'] : 0;
+    if ($locked_until > time() || $failures >= 8) {
+      return new \WP_Error(
+        'projectplot_rate_limited',
+        __('Too many login attempts. Try again in a few minutes.', 'projectplot'),
+        array('status' => 429)
+      );
+    }
+    return true;
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @param string           $username
+   * @return void
+   */
+  private function record_login_failure(\WP_REST_Request $request, $username) {
+    $key = $this->login_rate_key($request, $username);
+    $data = get_transient($key);
+    if (!is_array($data)) {
+      $data = array('failures' => 0, 'locked_until' => 0);
+    }
+    $data['failures'] = isset($data['failures']) ? ((int) $data['failures'] + 1) : 1;
+    if ($data['failures'] >= 8) {
+      $data['locked_until'] = time() + 15 * MINUTE_IN_SECONDS;
+    }
+    set_transient($key, $data, 15 * MINUTE_IN_SECONDS);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @param string           $username
+   * @return void
+   */
+  private function clear_login_failures(\WP_REST_Request $request, $username) {
+    delete_transient($this->login_rate_key($request, $username));
+    delete_transient($this->login_rate_key($request, ''));
+  }
+
+  /**
+   * Assignable users (edit_posts).
+   *
+   * @param  \WP_REST_Request $request
+   * @return \WP_REST_Response
+   */
+  public function get_assignable_users(\WP_REST_Request $request) {
+    $users = get_users(array(
+      'capability' => 'edit_posts',
+      'orderby'    => 'display_name',
+      'order'      => 'ASC',
+    ));
+
+    $out = array();
+    foreach ($users as $user) {
+      $out[] = $this->user_payload($user);
+    }
+
+    return rest_ensure_response(array('users' => $out));
+  }
+
+  /**
+   * Normalize a WP_User for API responses.
+   *
+   * @param  \WP_User $user
+   * @return array
+   */
+  private function user_payload($user) {
+    return array(
+      'id'           => (int) $user->ID,
+      'name'         => (string) $user->user_login,
+      'display_name' => (string) ($user->display_name ?: $user->user_login),
+      'avatar'       => get_avatar_url($user->ID, array('size' => 64)) ?: '',
+    );
+  }
+
+  /**
+   * Authenticate JWT Bearer or WP cookie session. Sets current user when JWT is valid.
+   *
+   * @param  \WP_REST_Request $request
+   * @return bool
+   */
+  private function authenticate_request(\WP_REST_Request $request) {
+    $auth_header = $request->get_header('Authorization');
+    if ($auth_header && preg_match('/Bearer\s+(.+)/', $auth_header, $m)) {
+      $user_id = JWT::decode_user_id(trim($m[1]));
+      if ($user_id > 0) {
+        wp_set_current_user($user_id);
+        return current_user_can('edit_posts');
+      }
+      return false;
+    }
+
+    return is_user_logged_in() && current_user_can('edit_posts');
+  }
+
+  /**
+   * Permission callback for task/user routes.
+   *
+   * @param  \WP_REST_Request $request
+   * @return bool
+   */
+  public function validate_request_auth(\WP_REST_Request $request) {
+    return $this->authenticate_request($request);
+  }
+
+  /**
+   * @deprecated Use validate_request_auth.
    *
    * @param  \WP_REST_Request $request
    * @return bool
    */
   public function validate_api_token(\WP_REST_Request $request) {
-    $api_token = Utils::get_option('general', 'api_token');
-
-    if (empty($api_token)) {
-      return false;
-    }
-
-    $auth_header = $request->get_header('Authorization');
-    if ($auth_header && preg_match('/Bearer\s+(.+)/', $auth_header, $m)) {
-      return hash_equals($api_token, trim($m[1]));
-    }
-
-    $token_header = $request->get_header('X-ProjectPlot-Token');
-    if ($token_header) {
-      return hash_equals($api_token, $token_header);
-    }
-
-    return false;
+    return $this->validate_request_auth($request);
   }
 
   /**
-   * Validate token
+   * Permission check for media uploads.
    *
-   * @param  mixed $request
-   * @return void
+   * @param  \WP_REST_Request $request
+   * @return bool
    */
-  public function validate_token(\WP_REST_Request $request) {
-    // Get the webhook secret token stored in the DB
-    $webhook_token = get_option('projectplot_webhook_token_dogbytemarketing');
-
-    if (!$webhook_token) {
-      Log::debug("No webhook secret found.");
-      Utils::send_error('No webhook secret found.', 403);
-
+  public function validate_media_upload(\WP_REST_Request $request) {
+    if (!$this->authenticate_request($request)) {
       return false;
     }
-
-    // Get the signature from the header
-    $signature_header = $request->get_header('x-signature');
-
-    if (!$signature_header) {
-      Log::debug("Missing signature header.");
-      Utils::send_error('Missing signature header.', 403);
-
-      return false;
-    }
-
-    // Generate HMAC-SHA256 hash of the raw body using the secret
-    $raw_body             = $request->get_body();
-    $calculated_signature = hash_hmac('sha256', $raw_body, $webhook_token);
-
-    // Compare the signature
-    if (!hash_equals($calculated_signature, $signature_header)) {
-      Log::debug("Invalid signature.");
-      Utils::send_error('Invalid signature.', 403);
-
-      return false;
-    }
-
-    Log::debug("Webhook token verified.");
-
-    return true;
+    return current_user_can('upload_files');
   }
-  
-  /**
-   * Get's the payload from ClickUp
-   *
-   * @param  mixed $request
-   * @return void
-   */
-  public function get_payload(\WP_REST_Request $request) {
-    $params = $request->get_json_params();
-
-    Log::debug('Webhook Params');
-    Log::debug($params);
-
-    $event = isset($params['event']) ? sanitize_text_field($params['event']) : '';
-
-    if (!$event) {
-      Utils::send_error('Missing Event.', 403);
-    }
-
-    if ($event == 'taskCreated') {
-      // It appears that task name is not passed from Clickup, so we can't integrate this
-    }
-
-    if ($event == 'taskUpdated') {
-      $task_id = isset($params['task_id']) ? sanitize_text_field($params['task_id']) : '';
-
-      if (!$task_id) {
-        Utils::send_error('Missing Task ID.', 403);
-      }
-
-      $new_name = isset($params['history_items'][0]['field']) ? sanitize_text_field($params['history_items'][0]['field']) : '';
-
-      if ($new_name != 'name') {
-        return;
-      }
-
-      $new_name = isset($params['history_items'][0]['after']) ? sanitize_text_field($params['history_items'][0]['after']) : '';
-      
-      $this->update_task_name($task_id, $new_name);
-    }
-
-    if ($event == 'taskDeleted') {
-      $task_id = isset($params['task_id']) ? sanitize_text_field($params['task_id']) : '';
-
-      if (!$task_id) {
-        Utils::send_error('Missing Task ID.', 403);
-      }
-
-      $this->delete_task($task_id);
-    }
-
-    if ($event == 'taskPriorityUpdated') {
-      $task_id = isset($params['task_id']) ? sanitize_text_field($params['task_id']) : '';
-
-      if (!$task_id) {
-        Utils::send_error('Missing Task ID.', 403);
-      }
-
-      $new_priority = isset($params['history_items'][0]['after']['id']) ? sanitize_text_field($params['history_items'][0]['after']['id']) : '';
-
-      if (!$new_priority) {
-        Utils::send_error('Missing status.', 403);
-      }
-
-      $this->update_task_priority($task_id, $new_priority);
-    }
-
-    if ($event == 'taskStatusUpdated') {
-      $task_id = isset($params['task_id']) ? sanitize_text_field($params['task_id']) : '';
-
-      if (!$task_id) {
-        Utils::send_error('Missing Task ID.', 403);
-      }
-
-      $new_status = isset($params['history_items'][0]['after']['status']) ? sanitize_text_field($params['history_items'][0]['after']['status']) : '';
-
-      if (!$new_status) {
-        Utils::send_error('Missing status.', 403);
-      }
-
-      $this->update_task_status($task_id, $new_status);
-    }
-  }
-  
   /**
    * Delete task
    *
@@ -440,9 +635,8 @@ class API {
       'post_type'      => 'task_dbm',
       'post_status'    => 'publish',
       'posts_per_page' => -1,
-      'orderby'        => 'meta_value_num',
-      'meta_key'       => '_task_priority',
-      'order'          => 'ASC',
+      'orderby'        => 'date',
+      'order'          => 'DESC',
     );
 
     if (!empty($status_filter)) {
@@ -457,23 +651,9 @@ class API {
 
     $query = new \WP_Query($args);
     $tasks = array();
-    $statuses = Utils::get_statuses();
-    $priorities = Utils::get_priorities();
 
     foreach ($query->posts as $post) {
-      $task_status  = get_post_meta($post->ID, '_task_status', true);
-      $task_priority = get_post_meta($post->ID, '_task_priority', true);
-      $tasks[] = array(
-        'id'         => (int) $post->ID,
-        'title'      => $post->post_title,
-        'content'    => $post->post_content,
-        'status'     => $task_status,
-        'status_label' => isset($statuses[$task_status]) ? $statuses[$task_status] : $task_status,
-        'priority'   => $task_priority,
-        'priority_label' => isset($priorities[(int) $task_priority]) ? $priorities[(int) $task_priority] : '',
-        'task_id'    => get_post_meta($post->ID, '_task_id', true),
-        'date'       => $post->post_modified,
-      );
+      $tasks[] = $this->task_from_post($post);
     }
 
     return new \WP_REST_Response(array('tasks' => $tasks), 200);
@@ -490,6 +670,28 @@ class API {
     $priorities = Utils::get_priorities();
     $task_status  = get_post_meta($post->ID, '_task_status', true);
     $task_priority = get_post_meta($post->ID, '_task_priority', true);
+    $parent_id = (int) get_post_meta($post->ID, '_task_parent_id', true);
+
+    $assignee_meta = get_post_meta($post->ID, '_task_assignee', true);
+    $assignee_id   = $assignee_meta !== '' && $assignee_meta !== false
+      ? (int) $assignee_meta
+      : (int) $post->post_author;
+
+    if ($assignee_id <= 0) {
+      $assignee_id = (int) $post->post_author;
+    }
+
+    // Backfill missing meta for older tasks.
+    if (($assignee_meta === '' || $assignee_meta === false) && $assignee_id > 0) {
+      update_post_meta($post->ID, '_task_assignee', $assignee_id);
+    }
+
+    $assignee_user = $assignee_id > 0 ? get_userdata($assignee_id) : false;
+    $assignee_name = $assignee_user
+      ? (string) ($assignee_user->display_name ?: $assignee_user->user_login)
+      : '';
+    $assignee_avatar = $assignee_id > 0 ? (get_avatar_url($assignee_id, array('size' => 64)) ?: '') : '';
+
     return array(
       'id'            => (int) $post->ID,
       'title'         => $post->post_title,
@@ -499,8 +701,179 @@ class API {
       'priority'      => $task_priority,
       'priority_label' => isset($priorities[(int) $task_priority]) ? $priorities[(int) $task_priority] : '',
       'task_id'       => get_post_meta($post->ID, '_task_id', true),
-      'date'          => $post->post_modified,
+      'date'          => $post->post_date,
+      'parent_id'     => $parent_id > 0 ? $parent_id : null,
+      'assignee_id'   => $assignee_id,
+      'assignee_name' => $assignee_name,
+      'assignee_avatar' => $assignee_avatar,
+      'activity'      => $this->get_task_activity($post->ID),
     );
+  }
+
+  /**
+   * @param int $post_id
+   * @return array
+   */
+  private function get_task_activity($post_id) {
+    $raw = get_post_meta((int) $post_id, '_task_activity', true);
+    if (!is_array($raw)) {
+      return array();
+    }
+    $out = array();
+    foreach ($raw as $entry) {
+      if (!is_array($entry)) {
+        continue;
+      }
+      $out[] = array(
+        'id'        => isset($entry['id']) ? sanitize_text_field((string) $entry['id']) : '',
+        'at'        => isset($entry['at']) ? sanitize_text_field((string) $entry['at']) : '',
+        'user_id'   => isset($entry['user_id']) ? (int) $entry['user_id'] : 0,
+        'user_name' => isset($entry['user_name']) ? sanitize_text_field((string) $entry['user_name']) : '',
+        'action'    => isset($entry['action']) ? sanitize_key((string) $entry['action']) : '',
+        'from'      => isset($entry['from']) ? sanitize_text_field((string) $entry['from']) : '',
+        'to'        => isset($entry['to']) ? sanitize_text_field((string) $entry['to']) : '',
+      );
+    }
+    return $out;
+  }
+
+  /**
+   * Append an activity entry (newest first, capped at 100).
+   *
+   * @param int    $post_id
+   * @param string $action
+   * @param string $from
+   * @param string $to
+   * @return void
+   */
+  private function append_task_activity($post_id, $action, $from = '', $to = '') {
+    $post_id = (int) $post_id;
+    $action  = sanitize_key((string) $action);
+    if ($post_id <= 0 || $action === '') {
+      return;
+    }
+
+    $user = wp_get_current_user();
+    $entry = array(
+      'id'        => function_exists('wp_generate_uuid4') ? wp_generate_uuid4() : uniqid('act_', true),
+      'at'        => gmdate('c'),
+      'user_id'   => (int) get_current_user_id(),
+      'user_name' => $user && $user->ID
+        ? (string) ($user->display_name ?: $user->user_login)
+        : __('Unknown', 'projectplot'),
+      'action'    => $action,
+      'from'      => sanitize_text_field((string) $from),
+      'to'        => sanitize_text_field((string) $to),
+    );
+
+    $log = get_post_meta($post_id, '_task_activity', true);
+    if (!is_array($log)) {
+      $log = array();
+    }
+    array_unshift($log, $entry);
+    $log = array_slice($log, 0, 100);
+    update_post_meta($post_id, '_task_activity', $log);
+  }
+
+  /**
+   * Resolve assignee user id (must have edit_posts).
+   *
+   * @param  mixed $raw
+   * @param  int   $fallback
+   * @return int|\WP_Error
+   */
+  private function resolve_assignee_id($raw, $fallback = 0) {
+    if ($raw === null || $raw === '' || $raw === false) {
+      $fallback = (int) $fallback;
+      return $fallback > 0 ? $fallback : (int) get_current_user_id();
+    }
+
+    $assignee_id = (int) $raw;
+    if ($assignee_id <= 0) {
+      return new \WP_Error('invalid_assignee', __('Invalid assignee.', 'projectplot'), array('status' => 400));
+    }
+
+    $user = get_userdata($assignee_id);
+    if (!$user || !user_can($user, 'edit_posts')) {
+      return new \WP_Error('invalid_assignee', __('Assignee must be a user who can edit posts.', 'projectplot'), array('status' => 400));
+    }
+
+    return $assignee_id;
+  }
+
+  /**
+   * Persist assignee meta.
+   *
+   * @param int $post_id
+   * @param int $assignee_id
+   * @return void
+   */
+  private function set_task_assignee($post_id, $assignee_id) {
+    $post_id     = (int) $post_id;
+    $assignee_id = (int) $assignee_id;
+    if ($assignee_id > 0) {
+      update_post_meta($post_id, '_task_assignee', $assignee_id);
+    }
+  }
+
+  /**
+   * Resolve and validate a parent task id (0 clears parent).
+   *
+   * @param  mixed $raw_parent_id
+   * @param  int   $task_id Current task id when updating (0 on create).
+   * @return int|\WP_Error
+   */
+  private function resolve_parent_id($raw_parent_id, $task_id = 0) {
+    if ($raw_parent_id === null || $raw_parent_id === '' || $raw_parent_id === false) {
+      return 0;
+    }
+
+    $parent_id = (int) $raw_parent_id;
+    if ($parent_id <= 0) {
+      return 0;
+    }
+
+    if ($task_id > 0 && $parent_id === (int) $task_id) {
+      return new \WP_Error('invalid_parent', __('A task cannot be its own parent.', 'projectplot'), array('status' => 400));
+    }
+
+    $parent = get_post($parent_id);
+    if (!$parent || $parent->post_type !== 'task_dbm' || $parent->post_status !== 'publish') {
+      return new \WP_Error('invalid_parent', __('Parent task not found.', 'projectplot'), array('status' => 400));
+    }
+
+    if ($task_id > 0) {
+      $cursor = $parent_id;
+      $guard  = 0;
+      while ($cursor > 0 && $guard < 50) {
+        if ($cursor === (int) $task_id) {
+          return new \WP_Error('invalid_parent', __('Cannot nest a task under its own descendant.', 'projectplot'), array('status' => 400));
+        }
+        $cursor = (int) get_post_meta($cursor, '_task_parent_id', true);
+        $guard++;
+      }
+    }
+
+    return $parent_id;
+  }
+
+  /**
+   * Persist parent meta (delete when cleared).
+   *
+   * @param  int $post_id
+   * @param  int $parent_id
+   * @return void
+   */
+  private function set_task_parent_id($post_id, $parent_id) {
+    $post_id   = (int) $post_id;
+    $parent_id = (int) $parent_id;
+
+    if ($parent_id > 0) {
+      update_post_meta($post_id, '_task_parent_id', $parent_id);
+      return;
+    }
+
+    delete_post_meta($post_id, '_task_parent_id');
   }
 
   /**
@@ -539,24 +912,42 @@ class API {
       $params = array();
     }
 
+    $before_title = (string) $post->post_title;
+    $before_content = (string) $post->post_content;
+    $before_status = (string) get_post_meta($id, '_task_status', true);
+    $before_priority = (string) get_post_meta($id, '_task_priority', true);
+    $before_assignee = (string) ((int) get_post_meta($id, '_task_assignee', true) ?: (int) $post->post_author);
+    $before_parent = (string) ((int) get_post_meta($id, '_task_parent_id', true));
+
     if (isset($params['title'])) {
+      $next_title = sanitize_text_field($params['title']);
       wp_update_post(array(
         'ID'         => $id,
-        'post_title' => sanitize_text_field($params['title']),
+        'post_title' => $next_title,
       ));
+      if ($next_title !== $before_title) {
+        $this->append_task_activity($id, 'title', $before_title, $next_title);
+      }
     }
 
     if (array_key_exists('content', $params)) {
+      $next_content = wp_kses_post($params['content']);
       wp_update_post(array(
         'ID'           => $id,
-        'post_content' => wp_kses_post($params['content']),
+        'post_content' => $next_content,
       ));
+      if ($next_content !== $before_content) {
+        $this->append_task_activity($id, 'content', '', '');
+      }
     }
 
     if (isset($params['status'])) {
       $status = sanitize_text_field($params['status']);
       if (in_array($status, array('to_do', 'in_progress', 'complete'), true)) {
         update_post_meta($id, '_task_status', $status);
+        if ($status !== $before_status) {
+          $this->append_task_activity($id, 'status', $before_status, $status);
+        }
       }
     }
 
@@ -564,6 +955,38 @@ class API {
       $priority = sanitize_text_field($params['priority']);
       if (in_array($priority, array('1', '2', '3', '4'), true)) {
         update_post_meta($id, '_task_priority', $priority);
+        if ($priority !== $before_priority) {
+          $this->append_task_activity($id, 'priority', $before_priority, $priority);
+        }
+      }
+    }
+
+    if (array_key_exists('parent_id', $params)) {
+      $parent_id = $this->resolve_parent_id($params['parent_id'], $id);
+      if (is_wp_error($parent_id)) {
+        return $parent_id;
+      }
+      $this->set_task_parent_id($id, $parent_id);
+      if ((string) $parent_id !== $before_parent) {
+        $this->append_task_activity($id, 'parent', $before_parent, (string) $parent_id);
+      }
+    }
+
+    if (array_key_exists('assignee_id', $params)) {
+      $assignee_id = $this->resolve_assignee_id($params['assignee_id'], (int) get_current_user_id());
+      if (is_wp_error($assignee_id)) {
+        return $assignee_id;
+      }
+      $this->set_task_assignee($id, $assignee_id);
+      if ((string) $assignee_id !== $before_assignee) {
+        $from_user = get_userdata((int) $before_assignee);
+        $to_user = get_userdata((int) $assignee_id);
+        $this->append_task_activity(
+          $id,
+          'assignee',
+          $from_user ? (string) ($from_user->display_name ?: $from_user->user_login) : $before_assignee,
+          $to_user ? (string) ($to_user->display_name ?: $to_user->user_login) : (string) $assignee_id
+        );
       }
     }
 
@@ -572,7 +995,7 @@ class API {
   }
 
   /**
-   * Create a task via API (title required; content, status, priority optional).
+   * Create a task via API (title required; content, status, priority, parent_id optional).
    *
    * @param  \WP_REST_Request $request
    * @return \WP_REST_Response|\WP_Error
@@ -598,11 +1021,27 @@ class API {
       $priority = '3';
     }
 
+    $parent_id = 0;
+    if (array_key_exists('parent_id', $params)) {
+      $parent_id = $this->resolve_parent_id($params['parent_id'], 0);
+      if (is_wp_error($parent_id)) {
+        return $parent_id;
+      }
+    }
+
+    $current_user_id = (int) get_current_user_id();
+    $assignee_raw = array_key_exists('assignee_id', $params) ? $params['assignee_id'] : $current_user_id;
+    $assignee_id = $this->resolve_assignee_id($assignee_raw, $current_user_id);
+    if (is_wp_error($assignee_id)) {
+      return $assignee_id;
+    }
+
     $post_id = wp_insert_post(array(
       'post_type'    => 'task_dbm',
       'post_status'  => 'publish',
       'post_title'   => $title,
       'post_content' => $content,
+      'post_author'  => $current_user_id > 0 ? $current_user_id : $assignee_id,
     ));
 
     if (is_wp_error($post_id)) {
@@ -611,9 +1050,217 @@ class API {
 
     update_post_meta($post_id, '_task_status', $status);
     update_post_meta($post_id, '_task_priority', $priority);
+    $this->set_task_parent_id($post_id, $parent_id);
+    $this->set_task_assignee($post_id, $assignee_id);
+    $this->append_task_activity($post_id, 'created', '', $title);
 
     $post = get_post($post_id);
     return new \WP_REST_Response($this->task_from_post($post), 201);
+  }
+
+  /**
+   * Delete a task by WordPress post ID (and its descendant subtasks).
+   *
+   * @param  \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function delete_task_by_id(\WP_REST_Request $request) {
+    $id = (int) $request->get_param('id');
+    $post = get_post($id);
+
+    if (!$post || $post->post_type !== 'task_dbm' || $post->post_status !== 'publish') {
+      return new \WP_Error('not_found', __('Task not found.', 'projectplot'), array('status' => 404));
+    }
+
+    $to_delete = array($id);
+    $queue     = array($id);
+    $guard     = 0;
+
+    while (!empty($queue) && $guard < 500) {
+      $parent = array_shift($queue);
+      $children = get_posts(array(
+        'post_type'      => 'task_dbm',
+        'post_status'    => 'publish',
+        'posts_per_page' => -1,
+        'fields'         => 'ids',
+        'meta_query'     => array(
+          array(
+            'key'     => '_task_parent_id',
+            'value'   => $parent,
+            'compare' => '=',
+            'type'    => 'NUMERIC',
+          ),
+        ),
+      ));
+
+      foreach ($children as $child_id) {
+        $child_id = (int) $child_id;
+        if (!in_array($child_id, $to_delete, true)) {
+          $to_delete[] = $child_id;
+          $queue[]     = $child_id;
+        }
+      }
+      $guard++;
+    }
+
+    foreach ($to_delete as $delete_id) {
+      wp_delete_post($delete_id, true);
+    }
+
+    return new \WP_REST_Response(array('deleted' => true, 'ids' => $to_delete), 200);
+  }
+
+  /**
+   * Upload an image for task descriptions.
+   *
+   * Accepts JSON: { filename, mime_type, data } where data is base64.
+   *
+   * @param  \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function upload_media(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    if (!is_array($params)) {
+      $params = array();
+    }
+
+    $filename  = isset($params['filename']) ? sanitize_file_name((string) $params['filename']) : '';
+    $mime_type = isset($params['mime_type']) ? sanitize_mime_type((string) $params['mime_type']) : '';
+    $data      = isset($params['data']) ? (string) $params['data'] : '';
+
+    if ($filename === '' || $data === '') {
+      return new \WP_Error('invalid_media', __('Filename and data are required.', 'projectplot'), array('status' => 400));
+    }
+
+    $allowed = array('image/jpeg', 'image/png', 'image/gif', 'image/webp');
+    if ($mime_type !== '' && !in_array($mime_type, $allowed, true)) {
+      return new \WP_Error('invalid_type', __('Only JPEG, PNG, GIF, and WebP images are allowed.', 'projectplot'), array('status' => 400));
+    }
+
+    if (strpos($data, ',') !== false) {
+      $parts = explode(',', $data, 2);
+      $data  = $parts[1];
+    }
+
+    $binary = base64_decode($data, true);
+    if ($binary === false) {
+      return new \WP_Error('invalid_data', __('Invalid base64 image data.', 'projectplot'), array('status' => 400));
+    }
+
+    $max_bytes = 5 * 1024 * 1024;
+    if (strlen($binary) > $max_bytes) {
+      return new \WP_Error('too_large', __('Images must be 5MB or smaller.', 'projectplot'), array('status' => 400));
+    }
+
+    $detected = $this->detect_image_mime($binary);
+    if ($detected === '') {
+      return new \WP_Error('invalid_type', __('File content is not a supported image.', 'projectplot'), array('status' => 400));
+    }
+    if ($detected !== $mime_type) {
+      // Prefer bytes over client-claimed type.
+      $mime_type = $detected;
+    }
+
+    $extension = '';
+    switch ($mime_type) {
+      case 'image/jpeg':
+        $extension = 'jpg';
+        break;
+      case 'image/png':
+        $extension = 'png';
+        break;
+      case 'image/gif':
+        $extension = 'gif';
+        break;
+      case 'image/webp':
+        $extension = 'webp';
+        break;
+    }
+
+    if ($extension === '') {
+      return new \WP_Error('invalid_type', __('Unsupported image type.', 'projectplot'), array('status' => 400));
+    }
+
+    if (!preg_match('/\.' . preg_quote($extension, '/') . '$/i', $filename)) {
+      $filename = pathinfo($filename, PATHINFO_FILENAME);
+      if ($filename === '') {
+        $filename = 'projectplot-image';
+      }
+      $filename .= '.' . $extension;
+    }
+
+    if (!function_exists('wp_upload_bits')) {
+      require_once ABSPATH . 'wp-admin/includes/file.php';
+    }
+    if (!function_exists('wp_generate_attachment_metadata')) {
+      require_once ABSPATH . 'wp-admin/includes/image.php';
+    }
+    if (!function_exists('media_handle_sideload') && !function_exists('wp_insert_attachment')) {
+      require_once ABSPATH . 'wp-admin/includes/media.php';
+    }
+
+    $upload = wp_upload_bits($filename, null, $binary);
+    if (!empty($upload['error'])) {
+      return new \WP_Error('upload_failed', (string) $upload['error'], array('status' => 500));
+    }
+
+    $file_path = $upload['file'];
+    $file_type = wp_check_filetype(basename($file_path), null);
+    $attachment = array(
+      'post_mime_type' => $file_type['type'] ? $file_type['type'] : $mime_type,
+      'post_title'     => sanitize_text_field(pathinfo($filename, PATHINFO_FILENAME)),
+      'post_content'   => '',
+      'post_status'    => 'inherit',
+    );
+
+    $attachment_id = wp_insert_attachment($attachment, $file_path);
+    if (is_wp_error($attachment_id)) {
+      return $attachment_id;
+    }
+
+    $metadata = wp_generate_attachment_metadata($attachment_id, $file_path);
+    if (is_array($metadata)) {
+      wp_update_attachment_metadata($attachment_id, $metadata);
+    }
+
+    $url = wp_get_attachment_url($attachment_id);
+    if (!$url) {
+      return new \WP_Error('upload_failed', __('Could not resolve uploaded image URL.', 'projectplot'), array('status' => 500));
+    }
+
+    return new \WP_REST_Response(array(
+      'id'        => (int) $attachment_id,
+      'url'       => esc_url_raw($url),
+      'mime_type' => get_post_mime_type($attachment_id),
+      'title'     => get_the_title($attachment_id),
+      'alt'       => get_post_meta($attachment_id, '_wp_attachment_image_alt', true),
+    ), 201);
+  }
+
+  /**
+   * Detect image MIME from magic bytes.
+   *
+   * @param string $binary
+   * @return string Empty when unsupported.
+   */
+  private function detect_image_mime($binary) {
+    if (!is_string($binary) || strlen($binary) < 12) {
+      return '';
+    }
+    $bytes = substr($binary, 0, 12);
+    if (strncmp($bytes, "\xFF\xD8\xFF", 3) === 0) {
+      return 'image/jpeg';
+    }
+    if (strncmp($bytes, "\x89PNG\r\n\x1A\n", 8) === 0) {
+      return 'image/png';
+    }
+    if (strncmp($bytes, 'GIF87a', 6) === 0 || strncmp($bytes, 'GIF89a', 6) === 0) {
+      return 'image/gif';
+    }
+    if (strncmp($bytes, 'RIFF', 4) === 0 && strncmp(substr($bytes, 8, 4), 'WEBP', 4) === 0) {
+      return 'image/webp';
+    }
+    return '';
   }
 
 }

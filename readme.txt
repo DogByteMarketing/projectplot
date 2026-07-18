@@ -1,8 +1,8 @@
 === ProjectPlot ===
 Contributors: dogbytemarketing
 Tags: project management, task tracking, team collaboration, project planner, productivity
-Tested up to: 6.9
-Stable tag: 1.1.0
+Tested up to: 7.0
+Stable tag: 1.3.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -21,7 +21,9 @@ ProjectPlot is a powerful and intuitive WordPress plugin that transforms your Wo
 * Set task description
 * Set task priority
 * Set task status
-* ClickUp integration via our [ProjectPlot Suite](https://www.dogbytemarketing.com/shop/projectplot-suite/)
+* Subtasks via parent_id (REST API)
+* Full-screen Tasks admin app (List/Board) powered by the REST API
+* REST API for create, read, update, and delete
 
 ## Roadmap
 
@@ -40,11 +42,6 @@ This plugin collects and stores certain data on your server to ensure proper fun
 * Storing plugin settings
 * Remembering which notices have been dismissed
 
-This plugin uses third party services such as the connection to ClickUp via Dog Byte Marketing's [ProjectPlot Suite](https://www.dogbytemarketing.com/shop/projectplot-suite/) to send and receive data from ClickUp such as creating a task, or creating a webhook for monitoring the task. You can see the respective policies here:
-[Dog Byte Marketing Terms of Service](https://www.dogbytemarketing.com/terms-of-service/)
-[Dog Byte Marketing Privacy Policy](https://www.dogbytemarketing.com/privacy-policy/)
-[ClickUp Terms of Service](https://clickup.com/terms)
-[ClickUp Privacy Policy](https://clickup.com/terms/privacy)
 
 
 == Installation ==
@@ -61,6 +58,18 @@ This plugin uses third party services such as the connection to ClickUp via Dog 
 
 
 == Changelog ==
+
+= 1.3.0 =
+* Added: Full-screen All Tasks admin app (List and Board) using the REST API
+* Added: Logged-in editors can use the task API from wp-admin (cookie auth)
+* Removed: Add New Task from the Tasks admin submenu (create tasks in the app)
+* Updated: Dashboard widget Create New Task opens the Tasks app
+
+= 1.2.0 =
+* Added: Subtask support via parent_id on create, update, and task responses
+* Added: REST DELETE /tasks/{id} with cascade delete for descendant subtasks
+* Added: Parent validation (must exist, cannot be self, cannot create cycles)
+* Updated: Task API payloads include parent_id (null when the task is a root)
 
 = 1.1.0 =
 * Added: API so you can access tasks in other applications without going to the backend

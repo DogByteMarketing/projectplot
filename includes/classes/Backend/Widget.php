@@ -127,8 +127,8 @@ class Widget {
     }
   
     echo '</tbody></table>';
-    $create_url = admin_url('post-new.php?post_type=task_dbm');
-    $view_url   = admin_url('edit.php?post_type=task_dbm');
+    $create_url = add_query_arg(array('pp_tasks' => '1'), admin_url('index.php'));
+    $view_url   = add_query_arg(array('pp_tasks' => '1'), admin_url('index.php'));
 
     echo '<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">';
     echo '<a href="' . esc_url($create_url) . '" class="button button-primary">' . esc_html__('Create New Task', 'projectplot') . '</a>';

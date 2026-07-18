@@ -5,9 +5,8 @@ namespace DogByteMarketing\ProjectPlot;
 if (!defined('ABSPATH')) exit;
 
 use DogByteMarketing\ProjectPlot\Backend\API;
-use DogByteMarketing\ProjectPlot\Backend\Admin;
-use DogByteMarketing\ProjectPlot\Backend\Enqueue;
 use DogByteMarketing\ProjectPlot\Backend\Custom_Post_Type;
+use DogByteMarketing\ProjectPlot\Backend\Tasks_App;
 use DogByteMarketing\ProjectPlot\Backend\Widget;
 
 class Backend_Loader {
@@ -42,31 +41,10 @@ class Backend_Loader {
    * @return void
    */
   public function init() {
-    $this->load_enqueue();
-    $this->load_admin();
     $this->load_custom_post_type();
+    $this->load_tasks_app();
     $this->load_widget();
     $this->load_api();
-  }
-  
-  /**
-   * Load UI
-   *
-   * @return void
-   */
-  public function load_enqueue() {
-    $gui = new Enqueue($this->plugin, $this->version);
-    $gui->init();
-  }
-  
-  /**
-   * Load Admin
-   *
-   * @return void
-   */
-  public function load_admin() {
-    $admin = new Admin();
-    $admin->init();
   }
   
   /**
@@ -80,7 +58,17 @@ class Backend_Loader {
   }
   
   /**
-   * Load Custom Post Type
+   * Load fullscreen Tasks admin app
+   *
+   * @return void
+   */
+  public function load_tasks_app() {
+    $tasks_app = new Tasks_App($this->plugin, $this->version);
+    $tasks_app->init();
+  }
+
+  /**
+   * Load dashboard widget
    *
    * @return void
    */
