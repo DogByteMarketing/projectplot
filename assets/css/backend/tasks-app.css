@@ -1323,7 +1323,29 @@ button.icon-menu-trigger.tone-low,
 
 .task-card-subtasks {
   margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font: inherit;
   font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.task-card-subtasks:hover,
+.task-card-subtasks.open {
+  color: var(--foreground);
+}
+
+.task-card-subtasks-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .task-card-desc {
@@ -2698,9 +2720,17 @@ body.pp-tasks-overlay-open #wpadminbar {
 }
 
 .pp-tasks-overlay .page-bar {
+  justify-content: space-between !important;
   background: var(--chrome-bg, #00617f) !important;
   color: var(--chrome-fg, #fff) !important;
   border-bottom-color: var(--chrome-border, #004e66) !important;
+}
+
+.pp-tasks-overlay .page-bar-copy {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: left !important;
+  padding-left: 0;
 }
 
 .pp-tasks-overlay .page-bar h1,

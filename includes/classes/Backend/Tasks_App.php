@@ -88,10 +88,10 @@ class Tasks_App {
     $wp_admin_bar->add_node(array(
       'id'    => 'projectplot-tasks',
       'title' => __('Tasks', 'projectplot'),
-      'href'  => '#',
+      'href'  => self::overlay_url(),
       'meta'  => array(
         'class'   => 'pp-admin-bar-tasks',
-        'onclick' => 'if(window.ProjectPlotTasksApp){window.ProjectPlotTasksApp.open();return false;}',
+        'onclick' => 'if(window.ProjectPlotTasksApp){window.ProjectPlotTasksApp.open(0);return false;}',
       ),
     ));
   }
@@ -99,19 +99,34 @@ class Tasks_App {
   /**
    * Open-tasks entry URL on the dashboard (overlay auto-opens).
    *
-   * @param  int $task_id Optional task to open.
+   * @param int  $task_id Optional task to open.
+   * @param bool $create  When true, open the create-task quick-add popup.
    * @return string
    */
-  private function overlay_entry_url($task_id = 0) {
+  public static function overlay_url($task_id = 0, $create = false) {
     $args = array('pp_tasks' => '1');
     if ($task_id > 0) {
-      $args['pp_task'] = $task_id;
+      $args['pp_task'] = (int) $task_id;
+    }
+    if ($create) {
+      $args['pp_create'] = '1';
     }
     return add_query_arg($args, admin_url('index.php'));
   }
 
   /**
-   * Redirect classic Add New to overlay entry.
+   * Instance wrapper for overlay entry URLs.
+   *
+   * @param int  $task_id Optional task to open.
+   * @param bool $create  When true, open the create-task quick-add popup.
+   * @return string
+   */
+  private function overlay_entry_url($task_id = 0, $create = false) {
+    return self::overlay_url($task_id, $create);
+  }
+
+  /**
+   * Redirect classic Add New to overlay create popup.
    *
    * @return void
    */
@@ -122,7 +137,7 @@ class Tasks_App {
       return;
     }
 
-    wp_safe_redirect($this->overlay_entry_url());
+    wp_safe_redirect($this->overlay_entry_url(0, true));
     exit;
   }
 
@@ -226,6 +241,12 @@ class Tasks_App {
     $auto_open = isset($_GET['pp_tasks']) && sanitize_text_field(wp_unslash($_GET['pp_tasks'])) === '1';
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only overlay bootstrap from query args.
     $task_id   = isset($_GET['pp_task']) ? absint(wp_unslash($_GET['pp_task'])) : 0;
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only overlay bootstrap from query args.
+    $auto_create = isset($_GET['pp_create']) && sanitize_text_field(wp_unslash($_GET['pp_create'])) === '1';
+
+    $can_manage = current_user_can('manage_options');
+    $can_edit   = current_user_can('edit_posts');
+    $settings   = $can_edit ? Utils::get_settings_payload_for_user(get_current_user_id()) : null;
 
     wp_localize_script(
       'projectplot-tasks-app',
@@ -236,11 +257,13 @@ class Tasks_App {
         'adminUrl'    => admin_url(),
         'iconUrl'     => plugins_url('/assets/icon.png', $this->plugin),
         'autoOpen'    => $auto_open,
+        'autoCreate'  => $auto_create,
         'openTaskId'  => $task_id > 0 ? $task_id : 0,
         'overlayMode' => true,
-        'canManageSettings' => current_user_can('manage_options'),
-        'shortcutNewTask' => Utils::get_option('shortcuts', 'new_task') ?: 'Alt+N',
-        'settings' => current_user_can('manage_options') ? Utils::get_settings_payload() : null,
+        'canManageSettings' => $can_manage,
+        'canEditSettings'   => $can_edit,
+        'shortcutNewTask' => Utils::get_user_shortcut_new_task(get_current_user_id()),
+        'settings' => $settings,
         'currentUser' => is_user_logged_in() ? array(
           'id'           => (int) get_current_user_id(),
           'name'         => (string) wp_get_current_user()->user_login,

@@ -81,9 +81,22 @@ class Utils {
   /**
    * Normalized settings payload for REST / UI.
    *
+   * Site-wide general options plus the current user's shortcuts.
+   *
+   * @param int $user_id User id for shortcuts (0 = current user).
    * @return array
    */
-  public static function get_settings_payload() {
+  public static function get_settings_payload($user_id = 0) {
+    return self::get_settings_payload_for_user($user_id);
+  }
+
+  /**
+   * Settings payload for a specific user (shortcuts are per-user).
+   *
+   * @param int $user_id User id (0 = current user).
+   * @return array
+   */
+  public static function get_settings_payload_for_user($user_id = 0) {
     $admin_bar = self::get_option('general', 'admin_bar_tasks');
 
     return array(
@@ -93,29 +106,82 @@ class Utils {
         'admin_bar_tasks' => ($admin_bar === '' ? true : (bool) $admin_bar),
       ),
       'shortcuts' => array(
-        'new_task' => self::get_option('shortcuts', 'new_task') ?: 'Alt+N',
+        'new_task' => self::get_user_shortcut_new_task($user_id),
       ),
     );
   }
 
   /**
+   * Default (site-wide) new-task shortcut fallback.
+   *
+   * @return string
+   */
+  public static function get_default_shortcut_new_task() {
+    $fallback = self::get_option('shortcuts', 'new_task');
+    return $fallback !== '' ? (string) $fallback : 'Alt+N';
+  }
+
+  /**
+   * Per-user new-task shortcut (falls back to site default).
+   *
+   * @param int $user_id User id (0 = current user).
+   * @return string
+   */
+  public static function get_user_shortcut_new_task($user_id = 0) {
+    $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
+    if ($user_id <= 0) {
+      return self::get_default_shortcut_new_task();
+    }
+
+    $stored = get_user_meta($user_id, 'projectplot_shortcut_new_task', true);
+    if (is_string($stored) && $stored !== '') {
+      return $stored;
+    }
+
+    return self::get_default_shortcut_new_task();
+  }
+
+  /**
+   * Persist a user's new-task shortcut.
+   *
+   * @param int    $user_id  User id (0 = current user).
+   * @param string $shortcut Shortcut string (e.g. Alt+N).
+   * @return string Sanitized shortcut that was stored.
+   */
+  public static function update_user_shortcut_new_task($user_id, $shortcut) {
+    $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
+    $clean   = sanitize_text_field((string) $shortcut);
+    if ($clean === '') {
+      $clean = 'Alt+N';
+    }
+    if ($user_id > 0) {
+      update_user_meta($user_id, 'projectplot_shortcut_new_task', $clean);
+    }
+    return $clean;
+  }
+
+  /**
    * Merge and sanitize a partial settings update.
    *
-   * @param array $input   Incoming JSON body.
-   * @param array $current Current normalized settings.
+   * General options are site-wide. Shortcuts are applied to the given user.
+   *
+   * @param array $input    Incoming JSON body.
+   * @param array $current  Current normalized settings.
+   * @param int   $user_id  User id for shortcut updates (0 = current user).
+   * @param bool  $can_manage_general Whether the requester may change site-wide general options.
    * @return array
    */
-  public static function sanitize_settings_payload($input, $current) {
+  public static function sanitize_settings_payload($input, $current, $user_id = 0, $can_manage_general = true) {
     if (!is_array($input)) {
       $input = array();
     }
     if (!is_array($current)) {
-      $current = self::get_settings_payload();
+      $current = self::get_settings_payload_for_user($user_id);
     }
 
     $out = $current;
 
-    if (isset($input['general']) && is_array($input['general'])) {
+    if ($can_manage_general && isset($input['general']) && is_array($input['general'])) {
       if (array_key_exists('enabled', $input['general'])) {
         $out['general']['enabled'] = (bool) $input['general']['enabled'];
       }
@@ -129,8 +195,10 @@ class Utils {
 
     if (isset($input['shortcuts']) && is_array($input['shortcuts'])) {
       if (array_key_exists('new_task', $input['shortcuts'])) {
-        $shortcut = sanitize_text_field((string) $input['shortcuts']['new_task']);
-        $out['shortcuts']['new_task'] = $shortcut !== '' ? $shortcut : 'Alt+N';
+        $out['shortcuts']['new_task'] = self::update_user_shortcut_new_task(
+          $user_id,
+          (string) $input['shortcuts']['new_task']
+        );
       }
     }
 
@@ -140,6 +208,43 @@ class Utils {
     }
 
     return $out;
+  }
+
+  /**
+   * Persist site-wide general options from a normalized payload.
+   *
+   * Shortcuts are stored separately in user meta.
+   *
+   * @param array $payload Normalized settings payload.
+   * @return void
+   */
+  public static function persist_site_settings_from_payload($payload) {
+    if (!is_array($payload)) {
+      return;
+    }
+
+    $options = self::get_options();
+    if (!is_array($options)) {
+      $options = array();
+    }
+
+    if (isset($payload['general']) && is_array($payload['general'])) {
+      $options['general'] = array(
+        'enabled'         => !empty($payload['general']['enabled']),
+        'debug'           => !empty($payload['general']['debug']),
+        'admin_bar_tasks' => !empty($payload['general']['admin_bar_tasks']),
+      );
+    }
+
+    // Keep a site default shortcut for users who have not customized yet.
+    if (!isset($options['shortcuts']) || !is_array($options['shortcuts'])) {
+      $options['shortcuts'] = array();
+    }
+    if (!isset($options['shortcuts']['new_task']) || $options['shortcuts']['new_task'] === '') {
+      $options['shortcuts']['new_task'] = 'Alt+N';
+    }
+
+    self::update_options($options);
   }
   
   /**

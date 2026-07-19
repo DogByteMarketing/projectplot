@@ -158,13 +158,13 @@ class API {
     register_rest_route('projectplot/v1', '/settings', array(
       'methods'             => 'GET',
       'callback'            => array($this, 'get_settings'),
-      'permission_callback' => array($this, 'validate_manage_settings'),
+      'permission_callback' => array($this, 'validate_edit_settings'),
     ));
 
     register_rest_route('projectplot/v1', '/settings', array(
       'methods'             => 'PATCH',
       'callback'            => array($this, 'update_settings'),
-      'permission_callback' => array($this, 'validate_manage_settings'),
+      'permission_callback' => array($this, 'validate_edit_settings'),
     ));
   }
 
@@ -182,13 +182,28 @@ class API {
   }
 
   /**
+   * Permission check for reading/updating settings UI (editors+).
+   *
+   * General options remain admin-only in update_settings; shortcuts are per-user.
+   *
+   * @param  \WP_REST_Request $request
+   * @return bool
+   */
+  public function validate_edit_settings(\WP_REST_Request $request) {
+    if (!$this->authenticate_request($request)) {
+      return false;
+    }
+    return current_user_can('edit_posts');
+  }
+
+  /**
    * GET /settings
    *
    * @param  \WP_REST_Request $request
    * @return \WP_REST_Response
    */
   public function get_settings(\WP_REST_Request $request) {
-    return rest_ensure_response(Utils::get_settings_payload());
+    return rest_ensure_response(Utils::get_settings_payload_for_user(get_current_user_id()));
   }
 
   /**
@@ -207,13 +222,18 @@ class API {
       );
     }
 
-    $current = Utils::get_settings_payload();
-    $next    = Utils::sanitize_settings_payload($body, $current);
-    Utils::update_options($next);
+    $user_id    = get_current_user_id();
+    $can_manage = current_user_can('manage_options');
+    $current    = Utils::get_settings_payload_for_user($user_id);
+    $next       = Utils::sanitize_settings_payload($body, $current, $user_id, $can_manage);
+
+    if ($can_manage) {
+      Utils::persist_site_settings_from_payload($next);
+    }
 
     Log::debug('ProjectPlot settings updated via REST.');
 
-    return rest_ensure_response($next);
+    return rest_ensure_response(Utils::get_settings_payload_for_user($user_id));
   }
 
   /**
