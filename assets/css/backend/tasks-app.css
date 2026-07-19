@@ -809,10 +809,94 @@
   padding: 28px;
 }
 
+.pp-tasks-overlay .tasks-view-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  margin-top: -4px;
+  margin-bottom: -4px;
+}
+
+.pp-tasks-overlay .tasks-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.pp-tasks-overlay .tasks-view-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pp-tasks-overlay .tasks-view-switch-btn:hover {
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .tasks-view-switch-btn.active {
+  background: var(--panel-soft);
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .tasks-view-switch-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.pp-tasks-overlay .show-completed-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pp-tasks-overlay .show-completed-filter:hover {
+  background: var(--panel-soft);
+  color: var(--fg);
+}
+
+.pp-tasks-overlay .show-completed-filter.is-active {
+  color: var(--success);
+}
+
+.pp-tasks-overlay .show-completed-filter.is-active:hover {
+  color: var(--success);
+}
+
+.pp-tasks-overlay .show-completed-filter-icon {
+  width: 18px;
+  height: 18px;
+}
+
 .pp-tasks-overlay .task-list-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(88px, 140px) 100px 88px 88px;
   gap: 12px;
+  align-items: center;
   padding: 8px 14px;
   border-bottom: 1px solid var(--border);
   color: var(--muted);
@@ -953,6 +1037,121 @@
   gap: 2px;
   min-width: 0;
   flex: 1 1 auto;
+}
+
+.pp-tasks-overlay .task-title-cluster {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.pp-tasks-overlay .task-title-cluster .task-title-text,
+.pp-tasks-overlay .task-title-cluster .inline-title-input {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pp-tasks-overlay .task-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pp-tasks-overlay .task-tag,
+.pp-tasks-overlay .task-tag-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--color-orange) 45%, var(--border));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-orange) 14%, var(--panel));
+  color: var(--color-orange);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pp-tasks-overlay .task-tag {
+  max-width: 140px;
+  padding: 3px 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp-tasks-overlay .task-tag:hover {
+  color: var(--color-orange);
+  border-color: color-mix(in srgb, var(--color-orange) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-orange) 22%, var(--panel));
+}
+
+.pp-tasks-overlay .task-tag-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pp-tasks-overlay .task-tag-add:hover {
+  color: var(--foreground);
+  background: transparent;
+}
+
+.pp-tasks-overlay .task-tag-add-icon,
+.pp-tasks-overlay .task-tag-remove-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.pp-tasks-overlay .task-tag-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pp-tasks-overlay .task-tag-input {
+  width: 88px;
+  min-width: 72px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pp-tasks-overlay .task-tag-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.pp-tasks-overlay .task-tag-remove {
+  padding: 3px;
+  border: none;
+  background: transparent;
+}
+
+.pp-tasks-overlay .task-tag-remove:hover {
+  color: var(--danger);
 }
 
 .pp-tasks-overlay .task-title-row .task-title-text,
@@ -1230,37 +1429,44 @@
 }
 
 .pp-tasks-overlay button.icon-menu-trigger.tone-neutral,
-.pp-tasks-overlay .icon-menu-option.tone-neutral {
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-neutral,
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-neutral:hover {
   color: var(--muted);
 }
 
 .pp-tasks-overlay button.icon-menu-trigger.tone-accent,
-.pp-tasks-overlay .icon-menu-option.tone-accent {
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-accent,
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-accent:hover {
   color: var(--accent);
 }
 
 .pp-tasks-overlay button.icon-menu-trigger.tone-success,
-.pp-tasks-overlay .icon-menu-option.tone-success {
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-success,
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-success:hover {
   color: var(--success);
 }
 
 .pp-tasks-overlay button.icon-menu-trigger.tone-urgent,
-.pp-tasks-overlay .icon-menu-option.tone-urgent {
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-urgent,
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-urgent:hover {
   color: var(--priority-urgent);
 }
 
 .pp-tasks-overlay button.icon-menu-trigger.tone-high,
-.pp-tasks-overlay .icon-menu-option.tone-high {
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-high,
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-high:hover {
   color: var(--priority-high);
 }
 
 .pp-tasks-overlay button.icon-menu-trigger.tone-normal,
-.pp-tasks-overlay .icon-menu-option.tone-normal {
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-normal,
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-normal:hover {
   color: var(--muted);
 }
 
 .pp-tasks-overlay button.icon-menu-trigger.tone-low,
-.pp-tasks-overlay .icon-menu-option.tone-low {
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-low,
+.pp-tasks-overlay .context-menu .context-menu-item.icon-menu-option.tone-low:hover {
   color: var(--priority-low);
 }
 

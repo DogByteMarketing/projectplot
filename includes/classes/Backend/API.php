@@ -726,8 +726,78 @@ class API {
       'assignee_id'   => $assignee_id,
       'assignee_name' => $assignee_name,
       'assignee_avatar' => $assignee_avatar,
+      'tags'          => $this->get_task_tags($post->ID),
       'activity'      => $this->get_task_activity($post->ID),
     );
+  }
+
+  /**
+   * Normalize and sanitize a tags payload into a capped string list.
+   *
+   * @param  mixed $raw
+   * @return string[]
+   */
+  private function sanitize_task_tags($raw) {
+    if (!is_array($raw)) {
+      return array();
+    }
+
+    $out = array();
+    $seen = array();
+    foreach ($raw as $item) {
+      if (count($out) >= 8) {
+        break;
+      }
+      if (!is_string($item) && !is_numeric($item)) {
+        continue;
+      }
+      $tag = sanitize_text_field((string) $item);
+      $tag = trim($tag);
+      if ($tag === '') {
+        continue;
+      }
+      if (function_exists('mb_substr')) {
+        $tag = mb_substr($tag, 0, 32);
+      } else {
+        $tag = substr($tag, 0, 32);
+      }
+      $key = strtolower($tag);
+      if (isset($seen[$key])) {
+        continue;
+      }
+      $seen[$key] = true;
+      $out[] = $tag;
+    }
+    return $out;
+  }
+
+  /**
+   * @param int $post_id
+   * @return string[]
+   */
+  private function get_task_tags($post_id) {
+    $raw = get_post_meta((int) $post_id, '_task_tags', true);
+    if (is_string($raw) && $raw !== '') {
+      $decoded = json_decode($raw, true);
+      if (is_array($decoded)) {
+        return $this->sanitize_task_tags($decoded);
+      }
+    }
+    if (is_array($raw)) {
+      return $this->sanitize_task_tags($raw);
+    }
+    return array();
+  }
+
+  /**
+   * @param int   $post_id
+   * @param mixed $raw
+   * @return string[]
+   */
+  private function set_task_tags($post_id, $raw) {
+    $tags = $this->sanitize_task_tags($raw);
+    update_post_meta((int) $post_id, '_task_tags', wp_json_encode($tags));
+    return $tags;
   }
 
   /**
@@ -1010,6 +1080,10 @@ class API {
       }
     }
 
+    if (array_key_exists('tags', $params)) {
+      $this->set_task_tags($id, $params['tags']);
+    }
+
     $updated = get_post($id);
     return new \WP_REST_Response($this->task_from_post($updated), 200);
   }
@@ -1072,6 +1146,11 @@ class API {
     update_post_meta($post_id, '_task_priority', $priority);
     $this->set_task_parent_id($post_id, $parent_id);
     $this->set_task_assignee($post_id, $assignee_id);
+    if (array_key_exists('tags', $params)) {
+      $this->set_task_tags($post_id, $params['tags']);
+    } else {
+      $this->set_task_tags($post_id, array());
+    }
     $this->append_task_activity($post_id, 'created', '', $title);
 
     $post = get_post($post_id);
