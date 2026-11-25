@@ -3542,3 +3542,7 @@ body.pp-tasks-overlay-open #wpadminbar {
   width: 40px;
   height: 40px;
 }
+
+.pp-tasks-overlay .settings-page .settings-row-hint:empty {
+  display: none;
+}
