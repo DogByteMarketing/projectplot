@@ -3249,3 +3249,284 @@ body.pp-tasks-overlay-open #wpadminbar {
 .pp-tasks-overlay .side-nav .side-nav-item:hover {
   color: var(--chrome-fg) !important;
 }
+
+.pp-tasks-overlay .app-frame:has(.settings-page) {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pp-tasks-overlay .content-panel:has(.settings-page) {
+  padding: 22px 28px 28px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.pp-tasks-overlay .settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .settings-page-head h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .settings-page-head p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .settings-page-card {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.pp-tasks-overlay .settings-page-nav {
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  padding: 14px 12px;
+}
+
+.pp-tasks-overlay .settings-page-nav nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pp-tasks-overlay .settings-page-nav-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  text-align: left !important;
+  background: transparent !important;
+  color: var(--foreground) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  padding: 9px 12px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+}
+
+.pp-tasks-overlay .settings-page-nav-item:hover {
+  background: var(--panel-soft) !important;
+  color: var(--foreground) !important;
+}
+
+.pp-tasks-overlay .settings-page-nav-item.active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel)) !important;
+  color: var(--foreground) !important;
+  font-weight: 600 !important;
+}
+
+.pp-tasks-overlay .settings-page-nav-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.pp-tasks-overlay .settings-page-nav-split {
+  height: 1px;
+  margin: 8px 10px;
+  background: var(--border);
+}
+
+.pp-tasks-overlay .settings-page-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 26px 28px 20px;
+}
+
+.pp-tasks-overlay .settings-page-intro h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .settings-page-intro p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .settings-groups {
+  margin-top: 6px;
+}
+
+.pp-tasks-overlay .settings-group {
+  display: grid;
+  grid-template-columns: minmax(180px, 250px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.pp-tasks-overlay .settings-group-copy {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: start;
+}
+
+.pp-tasks-overlay .settings-group-icon {
+  width: 18px;
+  height: 18px;
+  grid-row: 1 / span 2;
+  margin-top: 1px;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .settings-group-copy strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .settings-group-copy > span {
+  grid-column: 2;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .settings-group-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 2px;
+}
+
+.pp-tasks-overlay .settings-group-controls .settings-row {
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  padding: 0 !important;
+}
+
+.pp-tasks-overlay .settings-group-controls .settings-switch {
+  order: -1;
+}
+
+.pp-tasks-overlay .settings-page .settings-switch {
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--color-gray) 28%, var(--color-white)) !important;
+  box-shadow: none !important;
+}
+
+.pp-tasks-overlay .settings-page .settings-switch.on {
+  background: var(--accent) !important;
+  border: 0 !important;
+}
+
+.pp-tasks-overlay .settings-page .settings-switch-thumb {
+  top: 3px !important;
+  left: 3px !important;
+  width: 18px !important;
+  height: 18px !important;
+  background: var(--color-white) !important;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-navy) 25%, transparent) !important;
+}
+
+.pp-tasks-overlay .settings-page .settings-switch.on .settings-switch-thumb {
+  transform: translateX(18px) !important;
+}
+
+.pp-tasks-overlay .settings-page .settings-row-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .settings-page .settings-row-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .settings-page-main > .muted {
+  margin-top: 22px;
+}
+
+.pp-tasks-overlay .settings-page-save {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.pp-tasks-overlay .settings-page-save .settings-save {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: var(--accent) !important;
+  color: var(--color-white) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  padding: 10px 16px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.pp-tasks-overlay .settings-page-save .settings-save:hover {
+  background: var(--accent-strong) !important;
+}
+
+.pp-tasks-overlay .settings-save-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.pp-tasks-overlay .settings-page .shortcut-input {
+  background: var(--panel);
+  color: var(--foreground);
+}
+
+@media (max-width: 900px) {
+  .pp-tasks-overlay .settings-page-card {
+    grid-template-columns: 1fr;
+  }
+
+  .pp-tasks-overlay .settings-page-nav {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pp-tasks-overlay .settings-group {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
