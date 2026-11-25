@@ -710,7 +710,8 @@
   gap: 10px;
 }
 
-.pp-tasks-overlay label {
+.pp-tasks-overlay label,
+.pp-tasks-overlay .form-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -807,6 +808,67 @@
   display: grid;
   place-items: center;
   padding: 28px;
+}
+
+.pp-tasks-overlay .task-skeleton-row {
+  pointer-events: none;
+}
+
+.pp-tasks-overlay .task-skeleton-card {
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.pp-tasks-overlay .task-skeleton-block {
+  display: block;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--muted) 18%, var(--panel-soft));
+  animation: task-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.pp-tasks-overlay .task-skeleton-title {
+  width: min(72%, 280px);
+  height: 14px;
+}
+
+.pp-tasks-overlay .task-skeleton-assignee {
+  width: 72px;
+  height: 12px;
+  justify-self: start;
+}
+
+.pp-tasks-overlay .task-skeleton-date {
+  width: 78px;
+  height: 12px;
+}
+
+.pp-tasks-overlay .task-skeleton-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  justify-self: center;
+}
+
+.pp-tasks-overlay .task-skeleton-desc {
+  width: 100%;
+  height: 10px;
+}
+
+.pp-tasks-overlay .task-skeleton-desc.short {
+  width: 62%;
+}
+
+@keyframes task-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .pp-tasks-overlay .tasks-view-toolbar {
@@ -990,6 +1052,42 @@
 
 .pp-tasks-overlay .task-list-row:hover {
   background: var(--panel-soft);
+}
+
+.pp-tasks-overlay .task-list-row.is-deleting,
+.pp-tasks-overlay .task-card.is-deleting {
+  pointer-events: none;
+  position: relative;
+  overflow: hidden;
+  opacity: 0.72;
+}
+
+.pp-tasks-overlay .task-list-row.is-deleting::after,
+.pp-tasks-overlay .task-card.is-deleting::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    transparent 35%,
+    color-mix(in srgb, var(--foreground) 18%, transparent) 50%,
+    transparent 65%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: task-delete-shimmer 1s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes task-delete-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
 }
 
 .pp-tasks-overlay .task-list-main {
@@ -2734,6 +2832,10 @@
 .pp-tasks-overlay .rte-body {
   padding: 10px 12px;
   position: relative;
+  cursor: text;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
 }
 
 .pp-tasks-overlay .rte-drop-hint {
@@ -2752,12 +2854,18 @@
   z-index: 2;
 }
 
+.pp-tasks-overlay .rte-body .tiptap,
+.pp-tasks-overlay .rte-body .ProseMirror,
 .pp-tasks-overlay .rte-content {
   outline: none;
-  min-height: inherit;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: calc(var(--rte-min-height, 120px) - 20px);
   font-size: 13px;
   line-height: 1.5;
   color: var(--foreground);
+  box-sizing: border-box;
+  cursor: text;
 }
 
 .pp-tasks-overlay .rte-content p {
@@ -2849,7 +2957,8 @@
   margin-top: 8px;
 }
 
-.pp-tasks-overlay label .rte-shell {
+.pp-tasks-overlay label .rte-shell,
+.pp-tasks-overlay .form-field .rte-shell {
   margin-top: 6px;
 }
 

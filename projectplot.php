@@ -3,7 +3,7 @@
 /**
  * Plugin Name: ProjectPlot
  * Description: Bring task and team management to WordPress.
- * Version: 1.3.0
+ * Version: 1.2.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Dog Byte Marketing
