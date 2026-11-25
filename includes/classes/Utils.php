@@ -104,11 +104,29 @@ class Utils {
         'enabled'         => (bool) self::get_option('general', 'enabled'),
         'debug'           => (bool) self::get_option('general', 'debug'),
         'admin_bar_tasks' => ($admin_bar === '' ? true : (bool) $admin_bar),
+        'api_enabled'     => self::is_api_enabled(),
       ),
       'shortcuts' => array(
         'new_task' => self::get_user_shortcut_new_task($user_id),
       ),
     );
+  }
+
+  /**
+   * Whether outside apps may use the ProjectPlot API.
+   *
+   * Missing values stay on so existing sites keep working.
+   * wp-admin cookie requests are not affected.
+   *
+   * @return bool
+   */
+  public static function is_api_enabled() {
+    $value = self::get_option('general', 'api_enabled');
+    if ($value === '' || $value === null) {
+      return true;
+    }
+
+    return $value === true || $value === 1 || $value === '1';
   }
 
   /**
@@ -191,6 +209,9 @@ class Utils {
       if (array_key_exists('admin_bar_tasks', $input['general'])) {
         $out['general']['admin_bar_tasks'] = (bool) $input['general']['admin_bar_tasks'];
       }
+      if (array_key_exists('api_enabled', $input['general'])) {
+        $out['general']['api_enabled'] = (bool) $input['general']['api_enabled'];
+      }
     }
 
     if (isset($input['shortcuts']) && is_array($input['shortcuts'])) {
@@ -233,6 +254,7 @@ class Utils {
         'enabled'         => !empty($payload['general']['enabled']),
         'debug'           => !empty($payload['general']['debug']),
         'admin_bar_tasks' => !empty($payload['general']['admin_bar_tasks']),
+        'api_enabled'     => !empty($payload['general']['api_enabled']),
       );
     }
 

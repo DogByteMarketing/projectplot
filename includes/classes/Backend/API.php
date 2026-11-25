@@ -243,6 +243,14 @@ class API {
    * @return \WP_REST_Response|\WP_Error
    */
   public function auth_login(\WP_REST_Request $request) {
+    if (!Utils::is_api_enabled()) {
+      return new \WP_Error(
+        'projectplot_api_disabled',
+        __('The ProjectPlot API is disabled.', 'projectplot'),
+        array('status' => 403)
+      );
+    }
+
     $rate = $this->check_login_rate_limit($request);
     if (is_wp_error($rate)) {
       return $rate;
@@ -424,6 +432,9 @@ class API {
   private function authenticate_request(\WP_REST_Request $request) {
     $auth_header = $request->get_header('Authorization');
     if ($auth_header && preg_match('/Bearer\s+(.+)/', $auth_header, $m)) {
+      if (!Utils::is_api_enabled()) {
+        return false;
+      }
       $user_id = JWT::decode_user_id(trim($m[1]));
       if ($user_id > 0) {
         wp_set_current_user($user_id);

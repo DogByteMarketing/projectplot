@@ -71,7 +71,10 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site.
 
 ## Changelog
 
-### 1.3.0
+### 1.2.0
+* Added: Subtask support via `parent_id` on create, update, and task responses
+* Added: REST DELETE `/tasks/{id}` with cascade delete for descendant subtasks
+* Added: Parent validation (must exist, cannot be self, cannot create cycles)
 * Added: Full-screen Tasks admin app (List and Board)
 * Added: Subtasks via parent_id
 * Added: Task assignees
@@ -86,14 +89,9 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site.
 * Added: Parent validation (must exist, cannot be self, cannot create cycles)
 * Updated: Task API payloads with parent_id, assignee, and activity
 * Updated: Dashboard widget Create/View Task links open the Tasks app
+* Updated: Task API payloads include `parent_id` (`null` when the task is a root)
 * Removed: Classic Add New Task admin flow (create/edit in the app instead)
 * Removed: Old settings admin page
-
-### 1.2.0
-* Added: Subtask support via `parent_id` on create, update, and task responses
-* Added: REST DELETE `/tasks/{id}` with cascade delete for descendant subtasks
-* Added: Parent validation (must exist, cannot be self, cannot create cycles)
-* Updated: Task API payloads include `parent_id` (`null` when the task is a root)
 
 ### 1.1.0
 * Added: API so you can access tasks in other applications without going to the backend
