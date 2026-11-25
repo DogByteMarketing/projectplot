@@ -97,15 +97,13 @@ class Utils {
    * @return array
    */
   public static function get_settings_payload_for_user($user_id = 0) {
-    $admin_bar = self::get_option('general', 'admin_bar_tasks');
-
     return array(
       'general' => array(
-        'enabled'         => (bool) self::get_option('general', 'enabled'),
-        'debug'           => (bool) self::get_option('general', 'debug'),
-        'admin_bar_tasks' => ($admin_bar === '' ? true : (bool) $admin_bar),
-        'api_enabled'     => self::is_api_enabled(),
-        'remember_session' => self::is_remember_session(),
+        'enabled'          => (bool) self::get_option('general', 'enabled'),
+        'debug'            => (bool) self::get_option('general', 'debug'),
+        'admin_bar_tasks'  => self::shows_admin_bar_tasks($user_id),
+        'api_enabled'      => self::is_api_enabled(),
+        'remember_session' => self::is_remember_session($user_id),
       ),
       'shortcuts' => array(
         'new_task' => self::get_user_shortcut_new_task($user_id),
@@ -137,13 +135,66 @@ class Utils {
    *
    * @return bool
    */
-  public static function is_remember_session() {
-    $value = self::get_option('general', 'remember_session');
+  public static function is_remember_session($user_id = 0) {
+    return self::is_user_flag($user_id, 'projectplot_remember_session', 'remember_session');
+  }
+
+  /**
+   * Whether this user wants the Tasks link in the admin bar.
+   *
+   * Missing values stay on. A site-wide value is only the fallback
+   * until the user saves their own preference.
+   *
+   * @param int $user_id User id (0 = current user).
+   * @return bool
+   */
+  public static function shows_admin_bar_tasks($user_id = 0) {
+    return self::is_user_flag($user_id, 'projectplot_admin_bar_tasks', 'admin_bar_tasks');
+  }
+
+  /**
+   * Read a per-user on/off preference, then the old site-wide value.
+   *
+   * Stored user meta is "1" or "0". Anything else means unset.
+   *
+   * @param int    $user_id  User id (0 = current user).
+   * @param string $meta_key User meta key.
+   * @param string $site_key general option used as the fallback.
+   * @return bool
+   */
+  public static function is_user_flag($user_id, $meta_key, $site_key) {
+    $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
+    if ($user_id > 0) {
+      $stored = get_user_meta($user_id, $meta_key, true);
+      if ($stored === '0' || $stored === '1') {
+        return $stored === '1';
+      }
+    }
+
+    $value = self::get_option('general', $site_key);
     if ($value === '' || $value === null) {
       return true;
     }
 
     return $value === true || $value === 1 || $value === '1';
+  }
+
+  /**
+   * Save a per-user on/off preference.
+   *
+   * @param int    $user_id  User id (0 = current user).
+   * @param string $meta_key User meta key.
+   * @param mixed  $enabled  Truthy values turn the preference on.
+   * @return bool
+   */
+  public static function set_user_flag($user_id, $meta_key, $enabled) {
+    $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
+    $stored  = $enabled ? '1' : '0';
+    if ($user_id > 0) {
+      update_user_meta($user_id, $meta_key, $stored);
+    }
+
+    return $stored === '1';
   }
 
   /**
@@ -223,14 +274,25 @@ class Utils {
       if (array_key_exists('debug', $input['general'])) {
         $out['general']['debug'] = (bool) $input['general']['debug'];
       }
-      if (array_key_exists('admin_bar_tasks', $input['general'])) {
-        $out['general']['admin_bar_tasks'] = (bool) $input['general']['admin_bar_tasks'];
-      }
       if (array_key_exists('api_enabled', $input['general'])) {
         $out['general']['api_enabled'] = (bool) $input['general']['api_enabled'];
       }
+    }
+
+    if (isset($input['general']) && is_array($input['general'])) {
+      if (array_key_exists('admin_bar_tasks', $input['general'])) {
+        $out['general']['admin_bar_tasks'] = self::set_user_flag(
+          $user_id,
+          'projectplot_admin_bar_tasks',
+          $input['general']['admin_bar_tasks']
+        );
+      }
       if (array_key_exists('remember_session', $input['general'])) {
-        $out['general']['remember_session'] = (bool) $input['general']['remember_session'];
+        $out['general']['remember_session'] = self::set_user_flag(
+          $user_id,
+          'projectplot_remember_session',
+          $input['general']['remember_session']
+        );
       }
     }
 
@@ -270,13 +332,18 @@ class Utils {
     }
 
     if (isset($payload['general']) && is_array($payload['general'])) {
+      $previous = isset($options['general']) && is_array($options['general']) ? $options['general'] : array();
       $options['general'] = array(
-        'enabled'         => !empty($payload['general']['enabled']),
-        'debug'           => !empty($payload['general']['debug']),
-        'admin_bar_tasks' => !empty($payload['general']['admin_bar_tasks']),
-        'api_enabled'     => !empty($payload['general']['api_enabled']),
-        'remember_session' => !empty($payload['general']['remember_session']),
+        'enabled'     => !empty($payload['general']['enabled']),
+        'debug'       => !empty($payload['general']['debug']),
+        'api_enabled' => !empty($payload['general']['api_enabled']),
       );
+      if (array_key_exists('admin_bar_tasks', $previous)) {
+        $options['general']['admin_bar_tasks'] = $previous['admin_bar_tasks'];
+      }
+      if (array_key_exists('remember_session', $previous)) {
+        $options['general']['remember_session'] = $previous['remember_session'];
+      }
     }
 
     // Keep a site default shortcut for users who have not customized yet.

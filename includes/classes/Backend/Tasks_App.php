@@ -80,8 +80,7 @@ class Tasks_App {
       return;
     }
 
-    $enabled = Utils::get_option('general', 'admin_bar_tasks');
-    if ($enabled === false || $enabled === '0') {
+    if (!Utils::shows_admin_bar_tasks(get_current_user_id())) {
       return;
     }
 
