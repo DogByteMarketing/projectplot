@@ -196,8 +196,7 @@
   text-align: center;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .pp-tasks-overlay .nav-popout {
@@ -2149,7 +2148,7 @@
 }
 
 .pp-tasks-overlay .task-editor-modal {
-  width: min(560px, 100%);
+  width: min(1120px, 100%);
   max-height: min(920px, calc(100dvh - 40px));
   min-height: 0;
   align-self: center;

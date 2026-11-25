@@ -284,6 +284,7 @@ class Tasks_App {
         'i18n'        => array(
           'appName'       => __('ProjectPlot', 'projectplot'),
           'tasks'         => __('Tasks', 'projectplot'),
+          'myTasks'       => __('My Tasks', 'projectplot'),
           'list'          => __('List', 'projectplot'),
           'board'         => __('Board', 'projectplot'),
           'settings'      => __('Settings', 'projectplot'),
