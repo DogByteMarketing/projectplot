@@ -3547,3 +3547,88 @@ body.pp-tasks-overlay-open #wpadminbar {
 .pp-tasks-overlay .settings-page .settings-row-hint:empty {
   display: none;
 }
+
+@keyframes pp-panel-bloom {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.02);
+    border-radius: 18px;
+    box-shadow: 0 22px 50px color-mix(in srgb, var(--color-navy) 32%, transparent);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.pp-tasks-overlay.pp-panel-bloom:not(.pp-quick-add) {
+  transform-origin: var(--pp-origin-x, 50%) var(--pp-origin-y, 16px);
+  animation: pp-panel-bloom 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-tasks-overlay.pp-panel-bloom:not(.pp-quick-add) {
+    animation: none;
+  }
+}
+
+.pp-tasks-overlay .settings-page-nav-sub {
+  padding-left: 38px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.pp-tasks-overlay .menu-order-group h3 {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .menu-order-group:first-child h3 {
+  margin-top: 8px;
+}
+
+.pp-tasks-overlay .menu-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pp-tasks-overlay .menu-order-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--foreground);
+  cursor: grab;
+}
+
+.pp-tasks-overlay .menu-order-item.is-dragging {
+  opacity: 0.55;
+}
+
+.pp-tasks-overlay .menu-order-grip {
+  color: var(--muted);
+  letter-spacing: -1px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.pp-tasks-overlay .menu-order-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
