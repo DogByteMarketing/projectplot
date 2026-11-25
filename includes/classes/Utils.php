@@ -105,6 +105,7 @@ class Utils {
         'debug'           => (bool) self::get_option('general', 'debug'),
         'admin_bar_tasks' => ($admin_bar === '' ? true : (bool) $admin_bar),
         'api_enabled'     => self::is_api_enabled(),
+        'remember_session' => self::is_remember_session(),
       ),
       'shortcuts' => array(
         'new_task' => self::get_user_shortcut_new_task($user_id),
@@ -122,6 +123,22 @@ class Utils {
    */
   public static function is_api_enabled() {
     $value = self::get_option('general', 'api_enabled');
+    if ($value === '' || $value === null) {
+      return true;
+    }
+
+    return $value === true || $value === 1 || $value === '1';
+  }
+
+  /**
+   * Whether a refresh should reopen ProjectPlot on the same tab.
+   *
+   * Missing values stay on.
+   *
+   * @return bool
+   */
+  public static function is_remember_session() {
+    $value = self::get_option('general', 'remember_session');
     if ($value === '' || $value === null) {
       return true;
     }
@@ -212,6 +229,9 @@ class Utils {
       if (array_key_exists('api_enabled', $input['general'])) {
         $out['general']['api_enabled'] = (bool) $input['general']['api_enabled'];
       }
+      if (array_key_exists('remember_session', $input['general'])) {
+        $out['general']['remember_session'] = (bool) $input['general']['remember_session'];
+      }
     }
 
     if (isset($input['shortcuts']) && is_array($input['shortcuts'])) {
@@ -255,6 +275,7 @@ class Utils {
         'debug'           => !empty($payload['general']['debug']),
         'admin_bar_tasks' => !empty($payload['general']['admin_bar_tasks']),
         'api_enabled'     => !empty($payload['general']['api_enabled']),
+        'remember_session' => !empty($payload['general']['remember_session']),
       );
     }
 
