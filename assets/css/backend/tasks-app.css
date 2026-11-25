@@ -3530,3 +3530,15 @@ body.pp-tasks-overlay-open #wpadminbar {
     gap: 14px;
   }
 }
+
+.pp-tasks-overlay .desktop-shell.side-nav-collapsed .side-nav-brand {
+  display: flex;
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.pp-tasks-overlay .desktop-shell.side-nav-collapsed .side-nav-logo {
+  width: 40px;
+  height: 40px;
+}
