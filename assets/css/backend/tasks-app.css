@@ -10,7 +10,7 @@
   --color-blue: #2e7fa6;
   --color-orange: #c58a1f;
   --color-red: #b4454b;
-  --side-nav-width: 88px;
+  --side-nav-width: 232px;
   --chrome-bar-height: 64px;
   --side-nav-logo-inset: 8px;
 }
@@ -98,27 +98,49 @@
   border-right: none;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 0 var(--side-nav-logo-inset) 16px;
-  gap: 16px;
+  align-items: stretch;
+  padding: 18px 12px 14px;
+  gap: 0;
   position: relative;
   z-index: 40;
+  overflow: auto;
 }
 
 .pp-tasks-overlay .side-nav-brand {
   width: 100%;
-  height: var(--chrome-bar-height);
-  display: grid;
-  place-items: center;
+  height: auto;
+  display: block;
   flex-shrink: 0;
-  padding: var(--side-nav-logo-inset) 0;
+  padding: 2px 10px 12px;
   box-sizing: border-box;
   background: transparent;
   border-radius: 0;
   box-shadow: none;
   overflow: visible;
-  -webkit-app-region: drag;
-  app-region: drag;
+}
+
+.pp-tasks-overlay .side-nav-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--chrome-fg);
+  letter-spacing: -0.02em;
+}
+
+.pp-tasks-overlay .side-nav-section {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--chrome-fg) 22%, transparent);
+}
+
+.pp-tasks-overlay .side-nav-section-label {
+  margin: 10px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--chrome-muted);
 }
 
 .pp-tasks-overlay .side-nav-logo {
@@ -137,8 +159,14 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
   width: 100%;
+}
+
+.pp-tasks-overlay .side-nav-list li {
+  width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 .pp-tasks-overlay .side-nav-main {
@@ -151,7 +179,9 @@
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--chrome-fg) 22%, transparent);
 }
 
 .pp-tasks-overlay .side-nav-footer-item {
@@ -159,44 +189,48 @@
   width: 100%;
 }
 
-.pp-tasks-overlay .side-nav-item {
+.pp-tasks-overlay .side-nav .side-nav-item {
   width: 100%;
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
   color: var(--chrome-muted);
-  border-radius: 12px;
-  padding: 10px 4px;
+  border-radius: 8px;
+  padding: 8px 10px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 10px;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  box-shadow: none;
+  min-height: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
   box-sizing: border-box;
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
 }
 
-.pp-tasks-overlay .side-nav-item:hover {
-  background: var(--nav-hover);
+.pp-tasks-overlay .side-nav .side-nav-item:hover {
+  background: color-mix(in srgb, var(--chrome-fg) 8%, transparent);
   color: var(--chrome-fg);
 }
 
-.pp-tasks-overlay .side-nav-item.active {
-  background: var(--nav-active);
-  border-color: color-mix(in srgb, var(--chrome-fg) 28%, transparent);
+.pp-tasks-overlay .side-nav .side-nav-item.active {
+  background: color-mix(in srgb, var(--chrome-fg) 16%, transparent);
   color: var(--chrome-fg);
 }
 
 .pp-tasks-overlay .side-nav-label {
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   letter-spacing: 0;
   line-height: 1.2;
-  text-align: center;
+  text-align: left;
   max-width: 100%;
   overflow: hidden;
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .pp-tasks-overlay .nav-popout {
@@ -2511,7 +2545,6 @@
 
 @media (max-width: 900px) {
   .pp-tasks-overlay .desktop-shell {
-    --side-nav-width: 80px;
     grid-template-columns: var(--side-nav-width) 1fr;
   }
 
@@ -3000,7 +3033,7 @@ body.pp-tasks-overlay-open #wpadminbar {
 .pp-tasks-overlay .pp-react-shell,
 .pp-tasks-overlay .desktop-shell {
   display: grid !important;
-  grid-template-columns: var(--side-nav-width, 88px) minmax(0, 1fr) !important;
+  grid-template-columns: var(--side-nav-width, 232px) minmax(0, 1fr) !important;
   min-height: 100vh !important;
   height: 100% !important;
   width: 100% !important;
@@ -3172,3 +3205,47 @@ body.pp-tasks-overlay-open #wpadminbar {
   font: inherit;
 }
 
+
+.pp-tasks-overlay .nav-section-empty {
+  padding: 48px 28px;
+}
+
+.pp-tasks-overlay .desktop-shell.side-nav-collapsed {
+  --side-nav-width: 72px;
+}
+
+.pp-tasks-overlay .desktop-shell.side-nav-collapsed .side-nav-title,
+.pp-tasks-overlay .desktop-shell.side-nav-collapsed .side-nav-section-label,
+.pp-tasks-overlay .desktop-shell.side-nav-collapsed .side-nav-label {
+  display: none;
+}
+
+.pp-tasks-overlay .desktop-shell.side-nav-collapsed .side-nav {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.pp-tasks-overlay .desktop-shell.side-nav-collapsed .side-nav .side-nav-item {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.pp-tasks-overlay .side-nav .side-nav-item,
+.pp-tasks-overlay .side-nav .side-nav-item:hover,
+.pp-tasks-overlay .side-nav .side-nav-item.active {
+  background-color: transparent;
+  color: var(--chrome-muted);
+  border: 0;
+  box-shadow: none;
+}
+
+.pp-tasks-overlay .side-nav .side-nav-item.active,
+.pp-tasks-overlay .side-nav .side-nav-item.active:hover {
+  background: color-mix(in srgb, var(--chrome-fg) 16%, transparent) !important;
+  color: var(--chrome-fg) !important;
+}
+
+.pp-tasks-overlay .side-nav .side-nav-item:hover {
+  color: var(--chrome-fg) !important;
+}
