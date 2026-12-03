@@ -113,6 +113,18 @@ class API {
       'permission_callback' => array($this, 'validate_request_auth'),
     ));
 
+    register_rest_route('projectplot/v1', '/tasks/export', array(
+      'methods'             => 'GET',
+      'callback'            => array($this, 'export_tasks'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/tasks/import', array(
+      'methods'             => 'POST',
+      'callback'            => array($this, 'import_tasks'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
     register_rest_route('projectplot/v1', '/projects', array(
       'methods'             => 'GET',
       'callback'            => array($this, 'get_projects'),
@@ -1758,6 +1770,27 @@ class API {
     // CSV file body, not HTML. Cells are already sanitized before this is sent.
     echo $result->get_data(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     return true;
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response
+   */
+  public function export_tasks(\WP_REST_Request $request) {
+    return new \WP_REST_Response(Transfer::export(get_current_user_id()), 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function import_tasks(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $result = Transfer::import(get_current_user_id(), is_array($params) ? $params : array());
+    if (is_wp_error($result)) {
+      return $result;
+    }
+    return new \WP_REST_Response($result, 200);
   }
 
 }

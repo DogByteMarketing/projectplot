@@ -3455,6 +3455,25 @@ body.pp-tasks-overlay-open #wpadminbar {
   padding-top: 2px;
 }
 
+.pp-tasks-overlay .settings-data-actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pp-tasks-overlay .settings-data-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
 .pp-tasks-overlay .settings-group-controls .settings-row {
   justify-content: flex-start !important;
   align-items: flex-start !important;

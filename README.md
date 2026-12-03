@@ -43,6 +43,7 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site.
 * JWT token version (user meta) so desktop tokens can be invalidated when a password changes
 * Temporary login rate-limit data (IP and username hashed into a short-lived transient) to reduce brute-force attempts
 * Optional debug log files under uploads when debug mode is enabled
+* A task export the user downloads from Settings. The file includes titles, descriptions, status, priority, tags, due dates, created dates, project names, assignee usernames, and parent links. Import writes those tasks onto the site.
 
 ### WordPress plugin (used but not stored by ProjectPlot)
 
