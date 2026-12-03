@@ -478,7 +478,9 @@ class Custom_Post_Type {
 
     if (array_key_exists('task_status', $_POST)) {
       $task_status = sanitize_text_field(wp_unslash($_POST['task_status']));
+      $previous_status = (string) get_post_meta($post_id, '_task_status', true);
       update_post_meta($post_id, '_task_status', $task_status);
+      Analytics::record_status($post_id, $task_status, $previous_status);
     }
   }
   

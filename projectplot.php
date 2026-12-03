@@ -82,3 +82,6 @@ class ProjectPlot
 
 $projectplot = new ProjectPlot;
 $projectplot->init();
+
+register_activation_hook(__FILE__, array('DogByteMarketing\ProjectPlot\Backend\Projects', 'install'));
+register_activation_hook(__FILE__, array('DogByteMarketing\ProjectPlot\Backend\Tags', 'install'));

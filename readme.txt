@@ -1,8 +1,8 @@
 === ProjectPlot ===
 Contributors: dogbytemarketing
 Tags: project management, task tracking, team collaboration, project planner, productivity
-Tested up to: 7.0
-Stable tag: 1.3.0
+Tested up to: 7.1
+Stable tag: 1.2.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 

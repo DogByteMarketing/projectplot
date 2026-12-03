@@ -97,14 +97,19 @@ class Utils {
    * @return array
    */
   public static function get_settings_payload_for_user($user_id = 0) {
-    return array(
-      'general' => array(
+    $user_id = (int) $user_id > 0 ? (int) $user_id : (int) get_current_user_id();
+    $general = array(
         'enabled'          => (bool) self::get_option('general', 'enabled'),
         'debug'            => (bool) self::get_option('general', 'debug'),
         'admin_bar_tasks'  => self::shows_admin_bar_tasks($user_id),
         'api_enabled'      => self::is_api_enabled(),
         'remember_session' => self::is_remember_session($user_id),
-      ),
+    );
+    if (user_can($user_id, 'manage_options')) {
+      $general['api_token'] = (string) self::get_option('general', 'api_token');
+    }
+    return array(
+      'general' => $general,
       'shortcuts' => array(
         'new_task' => self::get_user_shortcut_new_task($user_id),
       ),
@@ -277,6 +282,20 @@ class Utils {
       if (array_key_exists('api_enabled', $input['general'])) {
         $out['general']['api_enabled'] = (bool) $input['general']['api_enabled'];
       }
+      if (array_key_exists('api_token', $input['general'])) {
+        $token = self::sanitize_api_token($input['general']['api_token']);
+        if ($token !== null) {
+          $previous = (string) self::get_option('general', 'api_token');
+          $out['general']['api_token'] = $token;
+          if ($token === '') {
+            $out['general']['api_token_user'] = 0;
+          } elseif ($token !== $previous) {
+            $out['general']['api_token_user'] = (int) $user_id;
+          } else {
+            $out['general']['api_token_user'] = (int) self::get_option('general', 'api_token_user');
+          }
+        }
+      }
     }
 
     if (isset($input['general']) && is_array($input['general'])) {
@@ -305,12 +324,39 @@ class Utils {
       }
     }
 
-    // Drop legacy shared API token from stored options when saving.
-    if (isset($out['general']['api_token'])) {
-      unset($out['general']['api_token']);
-    }
-
     return $out;
+  }
+
+  /**
+   * Normalize a token an admin typed in. Null means leave the saved token alone.
+   *
+   * @param mixed $raw
+   * @return string|null
+   */
+  public static function sanitize_api_token($raw) {
+    $token = trim((string) $raw);
+    if ($token === '') {
+      return '';
+    }
+    if (strlen($token) > 128 || !preg_match('/^[A-Za-z0-9._~+\/=-]+$/', $token)) {
+      return null;
+    }
+    return $token;
+  }
+
+  /**
+   * User id represented by a matching API token, or 0.
+   *
+   * @param string $token
+   * @return int
+   */
+  public static function api_token_user_id($token) {
+    $stored = (string) self::get_option('general', 'api_token');
+    $token = trim((string) $token);
+    if ($stored === '' || $token === '' || !hash_equals($stored, $token)) {
+      return 0;
+    }
+    return (int) self::get_option('general', 'api_token_user');
   }
 
   /**
@@ -338,6 +384,13 @@ class Utils {
         'debug'       => !empty($payload['general']['debug']),
         'api_enabled' => !empty($payload['general']['api_enabled']),
       );
+      if (array_key_exists('api_token', $payload['general'])) {
+        $options['general']['api_token'] = (string) $payload['general']['api_token'];
+        $options['general']['api_token_user'] = isset($payload['general']['api_token_user']) ? (int) $payload['general']['api_token_user'] : 0;
+      } elseif (isset($previous['api_token'])) {
+        $options['general']['api_token'] = (string) $previous['api_token'];
+        $options['general']['api_token_user'] = isset($previous['api_token_user']) ? (int) $previous['api_token_user'] : 0;
+      }
       if (array_key_exists('admin_bar_tasks', $previous)) {
         $options['general']['admin_bar_tasks'] = $previous['admin_bar_tasks'];
       }

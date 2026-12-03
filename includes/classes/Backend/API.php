@@ -113,6 +113,100 @@ class API {
       'permission_callback' => array($this, 'validate_request_auth'),
     ));
 
+    register_rest_route('projectplot/v1', '/projects', array(
+      'methods'             => 'GET',
+      'callback'            => array($this, 'get_projects'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/projects', array(
+      'methods'             => 'POST',
+      'callback'            => array($this, 'create_project'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/projects/(?P<id>\d+)', array(
+      'methods'             => 'GET',
+      'callback'            => array($this, 'get_project'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/projects/(?P<id>\d+)', array(
+      'methods'             => 'PATCH',
+      'callback'            => array($this, 'update_project'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/projects/(?P<id>\d+)/archive', array(
+      'methods'             => 'POST',
+      'callback'            => array($this, 'archive_project'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/projects/(?P<id>\d+)/restore', array(
+      'methods'             => 'POST',
+      'callback'            => array($this, 'restore_project'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/projects/(?P<id>\d+)', array(
+      'methods'             => 'DELETE',
+      'callback'            => array($this, 'delete_project'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/tags', array(
+      'methods'             => 'GET',
+      'callback'            => array($this, 'get_tags'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/tags', array(
+      'methods'             => 'POST',
+      'callback'            => array($this, 'create_tag'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/tags/unused', array(
+      'methods'             => 'DELETE',
+      'callback'            => array($this, 'delete_unused_tags'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/tags/(?P<id>\d+)', array(
+      'methods'             => 'PATCH',
+      'callback'            => array($this, 'update_tag'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/tags/(?P<id>\d+)', array(
+      'methods'             => 'DELETE',
+      'callback'            => array($this, 'delete_tag'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/tags/(?P<id>\d+)/merge', array(
+      'methods'             => 'POST',
+      'callback'            => array($this, 'merge_tag'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/analytics', array(
+      'methods'             => 'GET',
+      'callback'            => array($this, 'get_analytics'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    register_rest_route('projectplot/v1', '/analytics/export', array(
+      'methods'             => 'GET',
+      'callback'            => array($this, 'export_analytics'),
+      'permission_callback' => array($this, 'validate_request_auth'),
+    ));
+
+    if (!has_filter('rest_pre_serve_request', array(__CLASS__, 'serve_analytics_csv'))) {
+      add_filter('rest_pre_serve_request', array(__CLASS__, 'serve_analytics_csv'), 10, 3);
+    }
+
     register_rest_route('projectplot/v1', '/tasks/(?P<id>\d+)', array(
       'methods'             => 'GET',
       'callback'            => array($this, 'get_task'),
@@ -224,6 +318,13 @@ class API {
 
     $user_id    = get_current_user_id();
     $can_manage = current_user_can('manage_options');
+    if ($can_manage && isset($body['general']['api_token']) && Utils::sanitize_api_token($body['general']['api_token']) === null) {
+      return new \WP_Error(
+        'projectplot_invalid_token',
+        __('Use letters, numbers, and . _ ~ + / = - only, up to 128 characters.', 'projectplot'),
+        array('status' => 400)
+      );
+    }
     $current    = Utils::get_settings_payload_for_user($user_id);
     $next       = Utils::sanitize_settings_payload($body, $current, $user_id, $can_manage);
 
@@ -435,7 +536,11 @@ class API {
       if (!Utils::is_api_enabled()) {
         return false;
       }
-      $user_id = JWT::decode_user_id(trim($m[1]));
+      $presented = trim($m[1]);
+      $user_id = JWT::decode_user_id($presented);
+      if ($user_id <= 0) {
+        $user_id = Utils::api_token_user_id($presented);
+      }
       if ($user_id > 0) {
         wp_set_current_user($user_id);
         return current_user_can('edit_posts');
@@ -559,7 +664,9 @@ class API {
 
     Log::debug("Updating task status to " . $new_status);
 
+    $previous_status = (string) get_post_meta($post_id, '_task_status', true);
     update_post_meta($post_id, '_task_status', $new_status);
+    Analytics::record_status($post_id, $new_status, $previous_status);
   }
   
   /**
@@ -684,6 +791,9 @@ class API {
     $tasks = array();
 
     foreach ($query->posts as $post) {
+      if (!Projects::can_view_task($post)) {
+        continue;
+      }
       $tasks[] = $this->task_from_post($post);
     }
 
@@ -702,6 +812,8 @@ class API {
     $task_status  = get_post_meta($post->ID, '_task_status', true);
     $task_priority = get_post_meta($post->ID, '_task_priority', true);
     $parent_id = (int) get_post_meta($post->ID, '_task_parent_id', true);
+    $project_id = (int) get_post_meta($post->ID, '_task_project_id', true);
+    $due_date = (string) get_post_meta($post->ID, '_task_due', true);
 
     $assignee_meta = get_post_meta($post->ID, '_task_assignee', true);
     $assignee_id   = $assignee_meta !== '' && $assignee_meta !== false
@@ -734,6 +846,9 @@ class API {
       'task_id'       => get_post_meta($post->ID, '_task_id', true),
       'date'          => $post->post_date,
       'parent_id'     => $parent_id > 0 ? $parent_id : null,
+      'project_id'    => $project_id > 0 ? $project_id : null,
+      'due_date'      => $due_date !== '' ? $due_date : null,
+      'can_edit'      => Projects::can_edit_task($post),
       'assignee_id'   => $assignee_id,
       'assignee_name' => $assignee_name,
       'assignee_avatar' => $assignee_avatar,
@@ -808,6 +923,7 @@ class API {
   private function set_task_tags($post_id, $raw) {
     $tags = $this->sanitize_task_tags($raw);
     update_post_meta((int) $post_id, '_task_tags', wp_json_encode($tags));
+    Tags::ensure_names($tags);
     return $tags;
   }
 
@@ -987,7 +1103,7 @@ class API {
     $id = (int) $request->get_param('id');
     $post = get_post($id);
 
-    if (!$post || $post->post_type !== 'task_dbm' || $post->post_status !== 'publish') {
+    if (!$post || $post->post_type !== 'task_dbm' || $post->post_status !== 'publish' || !Projects::can_view_task($post)) {
       return new \WP_Error('not_found', __('Task not found.', 'projectplot'), array('status' => 404));
     }
 
@@ -1004,8 +1120,11 @@ class API {
     $id = (int) $request->get_param('id');
     $post = get_post($id);
 
-    if (!$post || $post->post_type !== 'task_dbm' || $post->post_status !== 'publish') {
+    if (!$post || $post->post_type !== 'task_dbm' || $post->post_status !== 'publish' || !Projects::can_view_task($post)) {
       return new \WP_Error('not_found', __('Task not found.', 'projectplot'), array('status' => 404));
+    }
+    if (!Projects::can_edit_task($post)) {
+      return new \WP_Error('projectplot_task_forbidden', __('You cannot edit this task.', 'projectplot'), array('status' => 403));
     }
 
     $params = $request->get_json_params();
@@ -1046,6 +1165,7 @@ class API {
       $status = sanitize_text_field($params['status']);
       if (in_array($status, array('to_do', 'in_progress', 'complete'), true)) {
         update_post_meta($id, '_task_status', $status);
+        Analytics::record_status($id, $status, $before_status);
         if ($status !== $before_status) {
           $this->append_task_activity($id, 'status', $before_status, $status);
         }
@@ -1095,6 +1215,30 @@ class API {
       $this->set_task_tags($id, $params['tags']);
     }
 
+    if (array_key_exists('project_id', $params)) {
+      $project_id = Projects::sanitize_task_project_id($params['project_id'], $id);
+      if (is_wp_error($project_id)) {
+        return $project_id;
+      }
+      if ($project_id > 0) {
+        update_post_meta($id, '_task_project_id', $project_id);
+      } else {
+        delete_post_meta($id, '_task_project_id');
+      }
+    }
+
+    if (array_key_exists('due_date', $params)) {
+      $due_date = Projects::sanitize_due_date($params['due_date']);
+      if (is_wp_error($due_date)) {
+        return $due_date;
+      }
+      if ($due_date === '') {
+        delete_post_meta($id, '_task_due');
+      } else {
+        update_post_meta($id, '_task_due', $due_date);
+      }
+    }
+
     $updated = get_post($id);
     return new \WP_REST_Response($this->task_from_post($updated), 200);
   }
@@ -1134,6 +1278,22 @@ class API {
       }
     }
 
+    $project_id = 0;
+    if (array_key_exists('project_id', $params)) {
+      $project_id = Projects::sanitize_task_project_id($params['project_id'], 0);
+      if (is_wp_error($project_id)) {
+        return $project_id;
+      }
+    }
+
+    $due_date = '';
+    if (array_key_exists('due_date', $params)) {
+      $due_date = Projects::sanitize_due_date($params['due_date']);
+      if (is_wp_error($due_date)) {
+        return $due_date;
+      }
+    }
+
     $current_user_id = (int) get_current_user_id();
     $assignee_raw = array_key_exists('assignee_id', $params) ? $params['assignee_id'] : $current_user_id;
     $assignee_id = $this->resolve_assignee_id($assignee_raw, $current_user_id);
@@ -1154,7 +1314,14 @@ class API {
     }
 
     update_post_meta($post_id, '_task_status', $status);
+    Analytics::record_status($post_id, $status, '');
     update_post_meta($post_id, '_task_priority', $priority);
+    if ($project_id > 0) {
+      update_post_meta($post_id, '_task_project_id', $project_id);
+    }
+    if ($due_date !== '') {
+      update_post_meta($post_id, '_task_due', $due_date);
+    }
     $this->set_task_parent_id($post_id, $parent_id);
     $this->set_task_assignee($post_id, $assignee_id);
     if (array_key_exists('tags', $params)) {
@@ -1178,8 +1345,11 @@ class API {
     $id = (int) $request->get_param('id');
     $post = get_post($id);
 
-    if (!$post || $post->post_type !== 'task_dbm' || $post->post_status !== 'publish') {
+    if (!$post || $post->post_type !== 'task_dbm' || $post->post_status !== 'publish' || !Projects::can_view_task($post)) {
       return new \WP_Error('not_found', __('Task not found.', 'projectplot'), array('status' => 404));
+    }
+    if (!Projects::can_edit_task($post)) {
+      return new \WP_Error('projectplot_task_forbidden', __('You cannot delete this task.', 'projectplot'), array('status' => 403));
     }
 
     $to_delete = array($id);
@@ -1371,6 +1541,223 @@ class API {
       return 'image/webp';
     }
     return '';
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response
+   */
+  public function get_projects(\WP_REST_Request $request) {
+    return new \WP_REST_Response(array(
+      'projects' => Projects::list_for_user(get_current_user_id()),
+    ), 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function create_project(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $project = Projects::create(get_current_user_id(), is_array($params) ? $params : array());
+    if (is_wp_error($project)) {
+      return $project;
+    }
+    return new \WP_REST_Response($project, 201);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function get_project(\WP_REST_Request $request) {
+    $project = Projects::get_for_user((int) $request->get_param('id'), get_current_user_id());
+    if (is_wp_error($project)) {
+      return $project;
+    }
+    return new \WP_REST_Response($project, 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function update_project(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $project = Projects::update((int) $request->get_param('id'), get_current_user_id(), is_array($params) ? $params : array());
+    if (is_wp_error($project)) {
+      return $project;
+    }
+    return new \WP_REST_Response($project, 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function archive_project(\WP_REST_Request $request) {
+    $project = Projects::archive((int) $request->get_param('id'), get_current_user_id());
+    if (is_wp_error($project)) {
+      return $project;
+    }
+    return new \WP_REST_Response($project, 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function restore_project(\WP_REST_Request $request) {
+    $project = Projects::restore((int) $request->get_param('id'), get_current_user_id());
+    if (is_wp_error($project)) {
+      return $project;
+    }
+    return new \WP_REST_Response($project, 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function delete_project(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $delete_tasks = is_array($params) && !empty($params['delete_tasks']);
+    $result = Projects::delete((int) $request->get_param('id'), get_current_user_id(), $delete_tasks);
+    if (is_wp_error($result)) {
+      return $result;
+    }
+    return new \WP_REST_Response(null, 204);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response
+   */
+  public function get_tags(\WP_REST_Request $request) {
+    return new \WP_REST_Response(array(
+      'tags' => Tags::list_for_user(get_current_user_id()),
+    ), 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function create_tag(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $tag = Tags::create(get_current_user_id(), is_array($params) ? $params : array());
+    if (is_wp_error($tag)) {
+      return $tag;
+    }
+    return new \WP_REST_Response($tag, 201);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function update_tag(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $tag = Tags::update((int) $request->get_param('id'), get_current_user_id(), is_array($params) ? $params : array());
+    if (is_wp_error($tag)) {
+      return $tag;
+    }
+    return new \WP_REST_Response($tag, 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function delete_tag(\WP_REST_Request $request) {
+    $result = Tags::delete((int) $request->get_param('id'), get_current_user_id());
+    if (is_wp_error($result)) {
+      return $result;
+    }
+    return new \WP_REST_Response(null, 204);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function delete_unused_tags(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $ids = array();
+    if (is_array($params) && isset($params['ids']) && is_array($params['ids'])) {
+      foreach ($params['ids'] as $id) {
+        $ids[] = (int) $id;
+      }
+    }
+    $result = Tags::delete_unused($ids, get_current_user_id());
+    if (is_wp_error($result)) {
+      return $result;
+    }
+    return new \WP_REST_Response($result, 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function merge_tag(\WP_REST_Request $request) {
+    $params = $request->get_json_params();
+    $dest = is_array($params) && isset($params['destination_id']) ? (int) $params['destination_id'] : 0;
+    $tag = Tags::merge((int) $request->get_param('id'), $dest, get_current_user_id());
+    if (is_wp_error($tag)) {
+      return $tag;
+    }
+    return new \WP_REST_Response($tag, 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function get_analytics(\WP_REST_Request $request) {
+    $report = Analytics::report(get_current_user_id(), $request->get_params());
+    if (is_wp_error($report)) {
+      return $report;
+    }
+    return new \WP_REST_Response($report, 200);
+  }
+
+  /**
+   * @param \WP_REST_Request $request
+   * @return \WP_REST_Response|\WP_Error
+   */
+  public function export_analytics(\WP_REST_Request $request) {
+    $export = Analytics::export(get_current_user_id(), $request->get_params());
+    if (is_wp_error($export)) {
+      return $export;
+    }
+    $response = new \WP_REST_Response($export['body'], 200);
+    $response->header('Content-Type', 'text/csv; charset=utf-8');
+    $response->header('Content-Disposition', 'attachment; filename="' . $export['filename'] . '"');
+    return $response;
+  }
+
+  /**
+   * Send the analytics CSV without JSON encoding.
+   *
+   * @param bool              $served
+   * @param \WP_REST_Response $result
+   * @param \WP_REST_Request  $request
+   * @return bool
+   */
+  public static function serve_analytics_csv($served, $result, $request) {
+    if ($served || !($result instanceof \WP_REST_Response) || !($request instanceof \WP_REST_Request)) {
+      return $served;
+    }
+    if ($request->get_route() !== '/projectplot/v1/analytics/export' || $result->get_status() !== 200) {
+      return $served;
+    }
+    foreach ($result->get_headers() as $key => $value) {
+      header($key . ': ' . $value);
+    }
+    // CSV file body, not HTML. Cells are already sanitized before this is sent.
+    echo $result->get_data(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    return true;
   }
 
 }

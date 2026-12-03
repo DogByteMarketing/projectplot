@@ -10,6 +10,8 @@
   --color-blue: #2e7fa6;
   --color-orange: #c58a1f;
   --color-red: #b4454b;
+  --color-purple: #6d5bd0;
+  --color-slate: #5c6b7a;
   --side-nav-width: 232px;
   --chrome-bar-height: 64px;
   --side-nav-logo-inset: 8px;
@@ -99,7 +101,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 18px 12px 14px;
+  padding: 0 12px 14px;
   gap: 0;
   position: relative;
   z-index: 40;
@@ -108,10 +110,11 @@
 
 .pp-tasks-overlay .side-nav-brand {
   width: 100%;
-  height: auto;
-  display: block;
+  height: var(--chrome-bar-height);
+  display: flex;
+  align-items: center;
   flex-shrink: 0;
-  padding: 2px 10px 12px;
+  padding: 0 10px;
   box-sizing: border-box;
   background: transparent;
   border-radius: 0;
@@ -154,13 +157,14 @@
 }
 
 .pp-tasks-overlay .side-nav-logo {
-  width: calc(var(--chrome-bar-height) - (var(--side-nav-logo-inset) * 2));
-  height: calc(var(--chrome-bar-height) - (var(--side-nav-logo-inset) * 2));
+  width: auto;
+  height: 20px;
   display: block;
   object-fit: contain;
-  border-radius: 10px;
+  border-radius: 0;
   padding: 0;
   box-sizing: border-box;
+  mix-blend-mode: screen;
 }
 
 .pp-tasks-overlay .side-nav-list {
@@ -577,6 +581,7 @@
 .pp-tasks-overlay .page-bar-copy h1 {
   margin: 0;
   font-size: 20px;
+  line-height: 20px;
   letter-spacing: -0.02em;
   color: var(--chrome-fg);
 }
@@ -919,6 +924,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
   flex-shrink: 0;
   margin-top: -4px;
   margin-bottom: -4px;
@@ -999,7 +1005,7 @@
 
 .pp-tasks-overlay .task-list-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(88px, 140px) 100px 88px 88px;
+  grid-template-columns: minmax(0, 1fr) minmax(88px, 140px) 100px minmax(88px, 140px) 88px 88px;
   gap: 12px;
   align-items: center;
   padding: 8px 14px;
@@ -1075,7 +1081,7 @@
 
 .pp-tasks-overlay .task-list-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(88px, 140px) 100px 88px 88px;
+  grid-template-columns: minmax(0, 1fr) minmax(88px, 140px) 100px minmax(88px, 140px) 88px 88px;
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -1365,7 +1371,7 @@
 
 .pp-tasks-overlay .task-list-subtask-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(88px, 140px) 100px 88px 88px;
+  grid-template-columns: minmax(0, 1fr) minmax(88px, 140px) 100px minmax(88px, 140px) 88px 88px;
   gap: 12px;
   align-items: center;
   box-sizing: border-box;
@@ -1706,6 +1712,21 @@
 
 .pp-tasks-overlay .task-list-subtasks {
   font-weight: 500;
+}
+
+.pp-tasks-overlay .pp-parent-line {
+  margin: 0;
+}
+
+.pp-tasks-overlay button.pp-parent-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
 }
 
 .pp-tasks-overlay .subtask-editor {
@@ -2572,7 +2593,8 @@
   }
 
   .pp-tasks-overlay .task-list-date,
-  .pp-tasks-overlay .task-list-assignee {
+  .pp-tasks-overlay .task-list-assignee,
+  .pp-tasks-overlay .task-list-project {
     display: none;
   }
 
@@ -3409,7 +3431,7 @@ body.pp-tasks-overlay-open #wpadminbar {
   width: 18px;
   height: 18px;
   grid-row: 1 / span 2;
-  margin-top: 1px;
+  align-self: center;
   color: var(--foreground);
 }
 
@@ -3526,6 +3548,16 @@ body.pp-tasks-overlay-open #wpadminbar {
   color: var(--foreground);
 }
 
+.pp-tasks-overlay .settings-token-input {
+  width: 100%;
+  max-width: 420px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--foreground);
+}
+
 @media (max-width: 900px) {
   .pp-tasks-overlay .settings-page-card {
     grid-template-columns: 1fr;
@@ -3550,8 +3582,8 @@ body.pp-tasks-overlay-open #wpadminbar {
 }
 
 .pp-tasks-overlay .desktop-shell.side-nav-collapsed .side-nav-logo {
-  width: 40px;
-  height: 40px;
+  width: 100%;
+  height: auto;
 }
 
 .pp-tasks-overlay .settings-page .settings-row-hint:empty {
@@ -3840,9 +3872,17 @@ body.pp-tasks-overlay-open #wpadminbar {
 }
 
 .pp-tasks-overlay .content-panel:has(.pp-dash),
-.pp-tasks-overlay .content-panel:has(.pp-inbox) {
+.pp-tasks-overlay .content-panel:has(.pp-inbox),
+.pp-tasks-overlay .content-panel:has(.pp-analytics),
+.pp-tasks-overlay .content-panel:has(.pp-support) {
   min-height: 0;
   overflow: auto;
+}
+
+.pp-tasks-overlay .app-frame:has(.pp-analytics) {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .pp-tasks-overlay .pp-dash {
@@ -4004,22 +4044,6 @@ body.pp-tasks-overlay-open #wpadminbar {
   border-top: 0;
 }
 
-.pp-tasks-overlay .pp-dash-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex: 0 0 auto;
-  background: var(--muted);
-}
-
-.pp-tasks-overlay .pp-dash-dot.in_progress {
-  background: var(--accent);
-}
-
-.pp-tasks-overlay .pp-dash-dot.complete {
-  background: var(--success);
-}
-
 .pp-tasks-overlay .pp-dash-task-copy,
 .pp-tasks-overlay .pp-dash-row-copy {
   display: flex;
@@ -4069,13 +4093,8 @@ body.pp-tasks-overlay-open #wpadminbar {
   color: var(--priority-low);
 }
 
-.pp-tasks-overlay select.pp-dash-status {
+.pp-tasks-overlay .pp-dash-status {
   flex: 0 0 auto;
-  width: auto;
-  max-width: 140px;
-  margin: 0;
-  padding: 6px 8px;
-  font-size: 12px;
 }
 
 .pp-tasks-overlay .pp-dash-row-ico {
@@ -4153,5 +4172,1290 @@ body.pp-tasks-overlay-open #wpadminbar {
 
   .pp-tasks-overlay .pp-dash-task {
     flex-wrap: wrap;
+  }
+
+  .pp-tasks-overlay .pp-project-grid,
+  .pp-tasks-overlay .pp-project-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pp-tasks-overlay .pp-project-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pp-tasks-overlay .pp-project-nav-main {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pp-tasks-overlay .pp-project-nav-main > .side-nav-item {
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-right: 0;
+}
+
+.pp-tasks-overlay button.pp-nav-add {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-left: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--chrome-fg);
+}
+
+.pp-tasks-overlay button.pp-nav-add .nav-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.pp-tasks-overlay button.pp-nav-mini {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--chrome-fg);
+}
+
+.pp-tasks-overlay .pp-project-nav-sub {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.pp-tasks-overlay .pp-project-nav-sub > li {
+  position: relative;
+}
+
+.pp-tasks-overlay .pp-project-nav-sub > li::before,
+.pp-tasks-overlay .pp-project-nav-sub > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  border-left: 1px solid color-mix(in srgb, var(--chrome-fg) 45%, transparent);
+  pointer-events: none;
+}
+
+.pp-tasks-overlay .pp-project-nav-sub > li::before {
+  top: 0;
+  bottom: 50%;
+}
+
+.pp-tasks-overlay .pp-project-nav-sub > li:first-child::before {
+  top: -8px;
+}
+
+.pp-tasks-overlay .pp-project-nav-sub > li:not(:last-child)::after {
+  top: 50%;
+  bottom: 0;
+}
+
+.pp-tasks-overlay .pp-nav-elbow {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  width: 14px;
+  height: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--chrome-fg) 45%, transparent);
+  pointer-events: none;
+}
+
+.pp-tasks-overlay .side-nav .side-nav-item.pp-nav-sub {
+  position: relative;
+  padding: 4px 10px 4px 40px;
+  background: transparent;
+  font-weight: 500;
+}
+
+.pp-tasks-overlay .side-nav .side-nav-item.pp-nav-sub,
+.pp-tasks-overlay .side-nav .side-nav-item.pp-nav-sub:hover,
+.pp-tasks-overlay .side-nav .side-nav-item.pp-nav-sub.active,
+.pp-tasks-overlay .side-nav .side-nav-item.pp-nav-sub.active:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.pp-tasks-overlay .side-nav .side-nav-item.pp-nav-sub.active,
+.pp-tasks-overlay .side-nav .side-nav-item.pp-nav-sub.active:hover,
+.pp-tasks-overlay .side-nav .side-nav-item.pp-nav-sub.active .side-nav-label {
+  font-weight: 700;
+  color: var(--chrome-fg) !important;
+}
+
+.pp-tasks-overlay .side-nav-collapsed .pp-project-nav-sub,
+.pp-tasks-overlay .side-nav-collapsed .pp-nav-mini,
+.pp-tasks-overlay .side-nav-collapsed .pp-nav-add {
+  display: none;
+}
+
+.pp-tasks-overlay .pp-nav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.pp-tasks-overlay .pp-projects-page,
+.pp-tasks-overlay .pp-project-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pp-tasks-overlay .pp-projects-head,
+.pp-tasks-overlay .pp-project-hero,
+.pp-tasks-overlay .pp-projects-tools,
+.pp-tasks-overlay .pp-project-dialog-actions,
+.pp-tasks-overlay .pp-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pp-tasks-overlay .pp-projects-head h1,
+.pp-tasks-overlay .pp-project-hero h1,
+.pp-tasks-overlay .pp-projects-empty h2,
+.pp-tasks-overlay .pp-project-dialog h2 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 22px;
+}
+
+.pp-tasks-overlay .pp-projects-head p,
+.pp-tasks-overlay .pp-project-hero p,
+.pp-tasks-overlay .pp-project-desc,
+.pp-tasks-overlay .pp-project-due,
+.pp-tasks-overlay .pp-project-counts {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .pp-projects-tools {
+  justify-content: flex-start;
+}
+
+.pp-tasks-overlay .pp-projects-tools input,
+.pp-tasks-overlay .pp-projects-tools select,
+.pp-tasks-overlay .pp-project-filter,
+.pp-tasks-overlay .pp-project-field input,
+.pp-tasks-overlay .pp-project-field textarea,
+.pp-tasks-overlay .pp-project-field select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--foreground);
+  padding: 8px 10px;
+}
+
+.pp-tasks-overlay .pp-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.pp-tasks-overlay .pp-project-list {
+  display: grid;
+  gap: 12px;
+}
+
+.pp-tasks-overlay .pp-project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.pp-tasks-overlay .pp-project-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pp-tasks-overlay button.pp-project-card-title,
+.pp-tasks-overlay button.pp-overview-row,
+.pp-tasks-overlay button.pp-cal-task,
+.pp-tasks-overlay button.pp-dash-project,
+.pp-tasks-overlay button.pp-member-add,
+.pp-tasks-overlay button.pp-member-remove,
+.pp-tasks-overlay button.pp-project-cancel,
+.pp-tasks-overlay button.pp-icon-btn {
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid transparent;
+}
+
+.pp-tasks-overlay button.pp-project-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  font-weight: 700;
+  text-align: left;
+}
+
+.pp-tasks-overlay .pp-project-glyph {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--panel-soft);
+  color: var(--accent);
+}
+
+.pp-tasks-overlay .pp-project-status {
+  align-self: flex-start;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--panel-soft);
+  color: var(--foreground);
+  font-size: 12px;
+}
+
+.pp-tasks-overlay .pp-avatar-row {
+  display: flex;
+  gap: 4px;
+}
+
+.pp-tasks-overlay .pp-avatar-row img {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.pp-tasks-overlay .pp-project-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--panel-soft);
+  overflow: hidden;
+}
+
+.pp-tasks-overlay .pp-project-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.pp-tasks-overlay .pp-card-menu {
+  position: relative;
+}
+
+.pp-tasks-overlay .pp-card-menu-list {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.pp-tasks-overlay .pp-card-menu-list button {
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+}
+
+.pp-tasks-overlay .pp-projects-empty {
+  padding: 32px 8px;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .pp-project-error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.pp-tasks-overlay button.pp-project-save {
+  background: var(--accent);
+  color: var(--color-white);
+}
+
+.pp-tasks-overlay button.pp-project-cancel,
+.pp-tasks-overlay button.pp-member-add,
+.pp-tasks-overlay button.pp-member-remove {
+  border-color: var(--border);
+  background: var(--panel-soft);
+}
+
+.pp-tasks-overlay button.pp-project-danger {
+  background: color-mix(in srgb, var(--danger) 14%, var(--panel));
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  color: var(--danger);
+}
+
+.pp-tasks-overlay .pp-project-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--color-navy) 35%, transparent);
+}
+
+.pp-tasks-overlay .pp-project-dialog {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .pp-project-dialog-head,
+.pp-tasks-overlay .pp-member-row,
+.pp-tasks-overlay .pp-project-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pp-tasks-overlay .pp-project-dialog-head {
+  justify-content: space-between;
+}
+
+.pp-tasks-overlay .pp-project-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.pp-tasks-overlay .pp-project-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .pp-member-row select {
+  flex: 1 1 auto;
+}
+
+.pp-tasks-overlay .pp-project-hero {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.pp-tasks-overlay .pp-project-tabs {
+  border-bottom: 1px solid var(--border);
+}
+
+.pp-tasks-overlay .pp-project-tabs button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.pp-tasks-overlay .pp-project-tabs button.is-active {
+  color: var(--foreground);
+  border-bottom-color: var(--accent);
+}
+
+.pp-tasks-overlay .pp-project-overview,
+.pp-tasks-overlay .pp-project-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pp-tasks-overlay button.pp-overview-row,
+.pp-tasks-overlay button.pp-dash-project {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  text-align: left;
+}
+
+.pp-tasks-overlay .pp-dash-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pp-tasks-overlay .pp-dash-project-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pp-tasks-overlay .pp-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pp-tasks-overlay .pp-cal-dow,
+.pp-tasks-overlay .pp-cal-day {
+  min-height: 28px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pp-tasks-overlay .pp-cal-day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 88px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .pp-cal-day.is-empty {
+  background: transparent;
+  border-color: transparent;
+}
+
+.pp-tasks-overlay button.pp-cal-task {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-soft);
+  color: var(--foreground);
+  text-align: left;
+  font-size: 12px;
+}
+
+.pp-tasks-overlay .pp-delete-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-soft);
+}
+
+.pp-tasks-overlay .task-list-project {
+  min-width: 0;
+}
+
+.pp-tasks-overlay .task-tag.is-primary {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--panel));
+  color: var(--color-primary);
+}
+
+.pp-tasks-overlay .task-tag.is-primary:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-primary) 22%, var(--panel));
+  color: var(--color-primary);
+}
+
+.pp-tasks-overlay .task-tag.is-blue {
+  border-color: color-mix(in srgb, var(--color-blue) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-blue) 14%, var(--panel));
+  color: var(--color-blue);
+}
+
+.pp-tasks-overlay .task-tag.is-blue:hover {
+  border-color: color-mix(in srgb, var(--color-blue) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-blue) 22%, var(--panel));
+  color: var(--color-blue);
+}
+
+.pp-tasks-overlay .task-tag.is-green {
+  border-color: color-mix(in srgb, var(--color-green) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-green) 14%, var(--panel));
+  color: var(--color-green);
+}
+
+.pp-tasks-overlay .task-tag.is-green:hover {
+  border-color: color-mix(in srgb, var(--color-green) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-green) 22%, var(--panel));
+  color: var(--color-green);
+}
+
+.pp-tasks-overlay .task-tag.is-orange {
+  border-color: color-mix(in srgb, var(--color-orange) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-orange) 14%, var(--panel));
+  color: var(--color-orange);
+}
+
+.pp-tasks-overlay .task-tag.is-orange:hover {
+  border-color: color-mix(in srgb, var(--color-orange) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-orange) 22%, var(--panel));
+  color: var(--color-orange);
+}
+
+.pp-tasks-overlay .task-tag.is-red {
+  border-color: color-mix(in srgb, var(--color-red) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-red) 14%, var(--panel));
+  color: var(--color-red);
+}
+
+.pp-tasks-overlay .task-tag.is-red:hover {
+  border-color: color-mix(in srgb, var(--color-red) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-red) 22%, var(--panel));
+  color: var(--color-red);
+}
+
+.pp-tasks-overlay .task-tag.is-navy {
+  border-color: color-mix(in srgb, var(--color-navy) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-navy) 14%, var(--panel));
+  color: var(--color-navy);
+}
+
+.pp-tasks-overlay .task-tag.is-navy:hover {
+  border-color: color-mix(in srgb, var(--color-navy) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-navy) 22%, var(--panel));
+  color: var(--color-navy);
+}
+
+.pp-tasks-overlay .task-tag.is-purple {
+  border-color: color-mix(in srgb, var(--color-purple) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-purple) 14%, var(--panel));
+  color: var(--color-purple);
+}
+
+.pp-tasks-overlay .task-tag.is-purple:hover {
+  border-color: color-mix(in srgb, var(--color-purple) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-purple) 22%, var(--panel));
+  color: var(--color-purple);
+}
+
+.pp-tasks-overlay .task-tag.is-slate {
+  border-color: color-mix(in srgb, var(--color-slate) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-slate) 14%, var(--panel));
+  color: var(--color-slate);
+}
+
+.pp-tasks-overlay .task-tag.is-slate:hover {
+  border-color: color-mix(in srgb, var(--color-slate) 65%, var(--border));
+  background: color-mix(in srgb, var(--color-slate) 22%, var(--panel));
+  color: var(--color-slate);
+}
+
+.pp-tasks-overlay .task-tag.is-custom {
+  border-color: color-mix(in srgb, var(--pp-tag) 45%, var(--border));
+  background: color-mix(in srgb, var(--pp-tag) 14%, var(--panel));
+  color: var(--pp-tag);
+}
+
+.pp-tasks-overlay .task-tag.is-custom:hover {
+  border-color: color-mix(in srgb, var(--pp-tag) 65%, var(--border));
+  background: color-mix(in srgb, var(--pp-tag) 22%, var(--panel));
+  color: var(--pp-tag);
+}
+
+.pp-tasks-overlay .task-tag-editor {
+  position: relative;
+}
+
+.pp-tasks-overlay .pp-tag-suggest {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.pp-tasks-overlay .pp-tag-suggest button {
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  padding: 6px 8px;
+}
+
+.pp-tasks-overlay .pp-tags-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pp-tasks-overlay .pp-tags-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pp-tasks-overlay .pp-tag-notice {
+  margin: 0;
+  color: var(--success);
+}
+
+.pp-tasks-overlay .pp-tag-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pp-tasks-overlay button.pp-tag-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--muted);
+  text-align: left;
+}
+
+.pp-tasks-overlay button.pp-tag-stat strong {
+  color: var(--foreground);
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.pp-tasks-overlay button.pp-tag-stat.is-active {
+  border-color: var(--accent);
+}
+
+.pp-tasks-overlay .pp-tag-stat-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.pp-tasks-overlay .pp-tags-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow-x: auto;
+}
+
+.pp-tasks-overlay .pp-tags-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pp-tasks-overlay .pp-tags-table th,
+.pp-tasks-overlay .pp-tags-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 13px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.pp-tasks-overlay button.pp-tag-sort,
+.pp-tasks-overlay button.pp-tag-name,
+.pp-tasks-overlay button.pp-tag-count {
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+  border: 0;
+  font-weight: 700;
+}
+
+.pp-tasks-overlay button.pp-tag-name,
+.pp-tasks-overlay button.pp-tag-count {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.pp-tasks-overlay .pp-tags-count {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pp-tasks-overlay .pp-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pp-tasks-overlay button.pp-color-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.pp-tasks-overlay button.pp-color-swatch.is-primary { background: var(--color-primary); }
+.pp-tasks-overlay button.pp-color-swatch.is-blue { background: var(--color-blue); }
+.pp-tasks-overlay button.pp-color-swatch.is-green { background: var(--color-green); }
+.pp-tasks-overlay button.pp-color-swatch.is-orange { background: var(--color-orange); }
+.pp-tasks-overlay button.pp-color-swatch.is-red { background: var(--color-red); }
+.pp-tasks-overlay button.pp-color-swatch.is-navy { background: var(--color-navy); }
+.pp-tasks-overlay button.pp-color-swatch.is-purple { background: var(--color-purple); }
+.pp-tasks-overlay button.pp-color-swatch.is-slate { background: var(--color-slate); }
+
+.pp-tasks-overlay button.pp-color-swatch.is-selected {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.pp-tasks-overlay .pp-custom-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pp-tasks-overlay .pp-analytics {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pp-tasks-overlay .pp-analytics-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.pp-tasks-overlay .pp-analytics-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pp-tasks-overlay .pp-analytics-filters select,
+.pp-tasks-overlay .pp-analytics-filters input {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--foreground);
+  padding: 8px 10px;
+}
+
+.pp-tasks-overlay .pp-analytics-check {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 8px;
+  white-space: nowrap;
+}
+
+.pp-tasks-overlay .pp-analytics-notes {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pp-tasks-overlay .pp-analytics-notes summary {
+  cursor: pointer;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .pp-analytics-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pp-tasks-overlay button.pp-analytics-card,
+.pp-tasks-overlay .pp-analytics-card.is-static {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--muted);
+  text-align: left;
+}
+
+.pp-tasks-overlay .pp-analytics-card strong {
+  color: var(--foreground);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.pp-tasks-overlay .pp-analytics-card-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.pp-tasks-overlay .pp-analytics-card.is-total .pp-analytics-card-icon { color: var(--accent); }
+.pp-tasks-overlay .pp-analytics-card.is-completed .pp-analytics-card-icon { color: var(--color-green); }
+.pp-tasks-overlay .pp-analytics-card.is-rate .pp-analytics-card-icon { color: var(--color-blue); }
+.pp-tasks-overlay .pp-analytics-card.is-overdue .pp-analytics-card-icon { color: var(--color-red); }
+
+.pp-tasks-overlay .pp-analytics-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pp-tasks-overlay .pp-analytics-panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.pp-tasks-overlay .pp-analytics-panel h2 {
+  margin: 0 0 4px;
+  color: var(--foreground);
+  font-size: 16px;
+}
+
+.pp-tasks-overlay .pp-analytics-panel > p,
+.pp-tasks-overlay .pp-analytics-note,
+.pp-tasks-overlay .pp-analytics-empty {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pp-tasks-overlay .pp-analytics-chart {
+  position: relative;
+}
+
+.pp-tasks-overlay .pp-analytics-chart svg {
+  width: 100%;
+  height: 128px;
+  display: block;
+}
+
+.pp-tasks-overlay .pp-analytics-grid,
+.pp-tasks-overlay .pp-analytics-guide,
+.pp-tasks-overlay .pp-analytics-axis,
+.pp-tasks-overlay .pp-analytics-line,
+.pp-tasks-overlay .pp-analytics-dot {
+  pointer-events: none;
+}
+
+.pp-tasks-overlay .pp-analytics-grid { stroke: var(--border); }
+.pp-tasks-overlay .pp-analytics-guide { stroke: var(--muted); }
+.pp-tasks-overlay .pp-analytics-axis { fill: var(--muted); font-size: 11px; }
+.pp-tasks-overlay .pp-analytics-hit { fill: transparent; outline: none; }
+.pp-tasks-overlay .pp-analytics-key { fill: transparent; outline: none; pointer-events: none; }
+.pp-tasks-overlay .pp-analytics-line { fill: none; stroke-width: 2; }
+.pp-tasks-overlay .pp-analytics-line.is-created,
+.pp-tasks-overlay .pp-analytics-dot.is-created { stroke: var(--color-blue); }
+.pp-tasks-overlay .pp-analytics-dot.is-created { fill: var(--color-blue); }
+.pp-tasks-overlay .pp-analytics-line.is-completed,
+.pp-tasks-overlay .pp-analytics-dot.is-completed { stroke: var(--color-green); }
+.pp-tasks-overlay .pp-analytics-dot.is-completed { fill: var(--color-green); }
+
+.pp-tasks-overlay .pp-analytics-legend {
+  display: flex;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pp-tasks-overlay .pp-analytics-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 99px;
+  background: var(--color-blue);
+}
+
+.pp-tasks-overlay .pp-analytics-legend .is-completed::before { background: var(--color-green); }
+
+.pp-tasks-overlay .pp-analytics-tip {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--foreground);
+  font-size: 12px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.pp-tasks-overlay .pp-analytics-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pp-tasks-overlay .pp-analytics-donut { width: 180px; height: 180px; }
+.pp-tasks-overlay .pp-donut-track { stroke: var(--border); stroke-width: 16; }
+.pp-tasks-overlay .pp-donut-seg { stroke-width: 16; transform: rotate(-90deg); transform-origin: 80px 80px; }
+.pp-tasks-overlay .pp-donut-seg.is-to_do { stroke: var(--color-slate); }
+.pp-tasks-overlay .pp-donut-seg.is-in_progress { stroke: var(--color-blue); }
+.pp-tasks-overlay .pp-donut-seg.is-complete { stroke: var(--color-green); }
+.pp-tasks-overlay .pp-donut-total { fill: var(--foreground); font-size: 22px; font-weight: 700; }
+.pp-tasks-overlay .pp-donut-caption { fill: var(--muted); font-size: 10px; }
+
+.pp-tasks-overlay .pp-analytics-key { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.pp-tasks-overlay button.pp-analytics-key button,
+.pp-tasks-overlay .pp-analytics-key button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+}
+.pp-tasks-overlay .pp-analytics-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--color-slate);
+}
+.pp-tasks-overlay .pp-analytics-key i.is-in_progress { background: var(--color-blue); }
+.pp-tasks-overlay .pp-analytics-key i.is-complete { background: var(--color-green); }
+.pp-tasks-overlay .pp-analytics-key small { color: var(--muted); }
+.pp-tasks-overlay .pp-analytics-key strong { margin-left: auto; }
+
+.pp-tasks-overlay .pp-analytics-bars { display: flex; flex-direction: column; gap: 10px; }
+.pp-tasks-overlay button.pp-analytics-bar,
+.pp-tasks-overlay button.pp-analytics-person {
+  display: grid;
+  grid-template-columns: 16px minmax(70px, 120px) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+}
+.pp-tasks-overlay button.pp-analytics-person {
+  grid-template-columns: 32px 1fr;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pp-tasks-overlay .pp-analytics-person img,
+.pp-tasks-overlay .pp-analytics-initial {
+  width: 32px;
+  height: 32px;
+  border-radius: 99px;
+  object-fit: cover;
+}
+.pp-tasks-overlay .pp-analytics-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel-soft);
+  color: var(--foreground);
+  font-weight: 700;
+}
+.pp-tasks-overlay .pp-analytics-person small { display: block; color: var(--muted); font-size: 12px; }
+.pp-tasks-overlay .pp-analytics-track {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--panel-soft);
+  overflow: hidden;
+}
+.pp-tasks-overlay .pp-analytics-fill { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.pp-tasks-overlay .pp-analytics-fill.is-1,
+.pp-tasks-overlay .pp-priority-icon.is-1 { background: var(--priority-urgent); color: var(--priority-urgent); }
+.pp-tasks-overlay .pp-analytics-fill.is-2,
+.pp-tasks-overlay .pp-priority-icon.is-2 { background: var(--priority); color: var(--priority); }
+.pp-tasks-overlay .pp-analytics-fill.is-3,
+.pp-tasks-overlay .pp-priority-icon.is-3 { background: var(--color-navy); color: var(--color-navy); }
+.pp-tasks-overlay .pp-analytics-fill.is-4,
+.pp-tasks-overlay .pp-priority-icon.is-4 { background: var(--priority-low); color: var(--priority-low); }
+.pp-tasks-overlay .pp-priority-icon { width: 14px; height: 14px; }
+.pp-tasks-overlay .pp-priority-icon.is-1,
+.pp-tasks-overlay .pp-priority-icon.is-2,
+.pp-tasks-overlay .pp-priority-icon.is-3,
+.pp-tasks-overlay .pp-priority-icon.is-4 { background: transparent; }
+.pp-tasks-overlay .pp-analytics-fill.is-primary,
+.pp-tasks-overlay .pp-tag-dot.is-primary { background: var(--color-primary); }
+.pp-tasks-overlay .pp-analytics-fill.is-blue,
+.pp-tasks-overlay .pp-tag-dot.is-blue { background: var(--color-blue); }
+.pp-tasks-overlay .pp-analytics-fill.is-green,
+.pp-tasks-overlay .pp-tag-dot.is-green { background: var(--color-green); }
+.pp-tasks-overlay .pp-analytics-fill.is-orange,
+.pp-tasks-overlay .pp-tag-dot.is-orange { background: var(--color-orange); }
+.pp-tasks-overlay .pp-analytics-fill.is-red,
+.pp-tasks-overlay .pp-tag-dot.is-red { background: var(--color-red); }
+.pp-tasks-overlay .pp-analytics-fill.is-navy,
+.pp-tasks-overlay .pp-tag-dot.is-navy { background: var(--color-navy); }
+.pp-tasks-overlay .pp-analytics-fill.is-purple,
+.pp-tasks-overlay .pp-tag-dot.is-purple { background: var(--color-purple); }
+.pp-tasks-overlay .pp-analytics-fill.is-slate,
+.pp-tasks-overlay .pp-tag-dot.is-slate { background: var(--color-slate); }
+.pp-tasks-overlay .pp-analytics-fill.is-custom,
+.pp-tasks-overlay .pp-tag-dot.is-custom { background: var(--pp-tag); }
+.pp-tasks-overlay .pp-tag-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+  display: inline-block;
+}
+.pp-tasks-overlay .pp-analytics-progress {
+  display: inline-block;
+  width: 72px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 99px;
+  background: var(--panel-soft);
+  vertical-align: middle;
+  overflow: hidden;
+}
+.pp-tasks-overlay .pp-analytics-progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .pp-tasks-overlay .pp-analytics-cards,
+  .pp-tasks-overlay .pp-analytics-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pp-tasks-overlay .app-frame:has(.pp-support) {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.pp-tasks-overlay .pp-support {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pp-tasks-overlay .pp-support-head h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .pp-support-head p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .pp-support-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.pp-tasks-overlay .pp-support-card,
+.pp-tasks-overlay .pp-support-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-navy) 6%, transparent);
+}
+
+.pp-tasks-overlay .pp-support-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.pp-tasks-overlay .pp-support-card h2,
+.pp-tasks-overlay .pp-support-panel-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .pp-support-card p {
+  margin: 6px 0 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.pp-tasks-overlay a.pp-support-btn,
+.pp-tasks-overlay button.pp-support-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  margin: 0 !important;
+  margin-top: auto !important;
+  background: var(--accent) !important;
+  color: var(--color-white) !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  padding: 8px 14px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.pp-tasks-overlay a.pp-support-btn:hover,
+.pp-tasks-overlay button.pp-support-btn:hover {
+  background: var(--accent-strong) !important;
+  color: var(--color-white) !important;
+}
+
+.pp-tasks-overlay .pp-support-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.pp-tasks-overlay .pp-support-system {
+  grid-column: span 2;
+}
+
+.pp-tasks-overlay .pp-support-panel:not(.pp-support-system) {
+  align-self: start;
+}
+
+.pp-tasks-overlay .pp-support-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .pp-support-panel-head svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.pp-tasks-overlay .pp-support-rows {
+  margin: 4px 0 16px;
+}
+
+.pp-tasks-overlay .pp-support-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--foreground);
+}
+
+.pp-tasks-overlay .pp-support-row span:last-child {
+  color: var(--muted);
+}
+
+.pp-tasks-overlay .pp-support-stars {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 14px 0 18px;
+  color: var(--accent);
+}
+
+.pp-tasks-overlay a.pp-support-star {
+  display: inline-flex !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--accent) !important;
+  line-height: 0 !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.pp-tasks-overlay a.pp-support-star svg {
+  width: 22px;
+  height: 22px;
+  fill: none !important;
+}
+
+.pp-tasks-overlay a.pp-support-star:hover svg,
+.pp-tasks-overlay a.pp-support-star:focus-visible svg,
+.pp-tasks-overlay a.pp-support-star:hover ~ a.pp-support-star svg,
+.pp-tasks-overlay a.pp-support-star:focus-visible ~ a.pp-support-star svg {
+  fill: currentColor !important;
+}
+
+@media (max-width: 980px) {
+  .pp-tasks-overlay .pp-support-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .pp-tasks-overlay .pp-support-system {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .pp-tasks-overlay .pp-tag-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .pp-tasks-overlay .pp-tags-table th:nth-child(3),
+  .pp-tasks-overlay .pp-tags-table td:nth-child(3),
+  .pp-tasks-overlay .pp-tags-table th:nth-child(5),
+  .pp-tasks-overlay .pp-tags-table td:nth-child(5) {
+    display: none;
   }
 }

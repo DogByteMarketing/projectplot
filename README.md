@@ -38,6 +38,7 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site.
 * Task activity log: user id, display name, timestamp, and change details (for example status or assignee updates)
 * Uploaded images used in task descriptions (WordPress Media Library)
 * Plugin settings (site options such as enabled, debug, admin bar link, default shortcut)
+* Optional API token and the admin user id it acts as, when an administrator sets one
 * Per-user keyboard shortcut preference (user meta)
 * JWT token version (user meta) so desktop tokens can be invalidated when a password changes
 * Temporary login rate-limit data (IP and username hashed into a short-lived transient) to reduce brute-force attempts

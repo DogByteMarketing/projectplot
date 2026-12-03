@@ -3,6 +3,9 @@
 
 # Exclude development and build files
 node_modules/
+scripts/
+src/
+package.json
 composer.lock
 package-lock.json
 webpack.config.js
