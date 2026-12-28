@@ -4,6 +4,7 @@
 .wordpress-org
 .gitignore
 .distignore
+.pcpignore
 
 # Exclude development and build files
 node_modules/

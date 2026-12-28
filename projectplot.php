@@ -3,7 +3,7 @@
 /**
  * Plugin Name: ProjectPlot
  * Description: Bring task and team management to WordPress.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Dog Byte Marketing
@@ -82,3 +82,6 @@ class ProjectPlot
 
 $projectplot = new ProjectPlot;
 $projectplot->init();
+
+register_activation_hook(__FILE__, array('DogByteMarketing\ProjectPlot\Backend\Projects', 'install'));
+register_activation_hook(__FILE__, array('DogByteMarketing\ProjectPlot\Backend\Tags', 'install'));

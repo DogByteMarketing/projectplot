@@ -22,6 +22,17 @@ class ComposerStaticInit46f2d143e405a1920b45ed39e0869ade
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'DogByteMarketing\\ProjectPlot\\Backend\\API' => __DIR__ . '/../..' . '/includes/classes/Backend/API.php',
+        'DogByteMarketing\\ProjectPlot\\Backend\\Custom_Post_Type' => __DIR__ . '/../..' . '/includes/classes/Backend/Custom_Post_Type.php',
+        'DogByteMarketing\\ProjectPlot\\Backend\\JWT' => __DIR__ . '/../..' . '/includes/classes/Backend/JWT.php',
+        'DogByteMarketing\\ProjectPlot\\Backend\\Tasks_App' => __DIR__ . '/../..' . '/includes/classes/Backend/Tasks_App.php',
+        'DogByteMarketing\\ProjectPlot\\Backend\\Widget' => __DIR__ . '/../..' . '/includes/classes/Backend/Widget.php',
+        'DogByteMarketing\\ProjectPlot\\Backend_Loader' => __DIR__ . '/../..' . '/includes/classes/Backend_Loader.php',
+        'DogByteMarketing\\ProjectPlot\\Dependency_Loader' => __DIR__ . '/../..' . '/includes/classes/Dependency_Loader.php',
+        'DogByteMarketing\\ProjectPlot\\Frontend\\Enqueue' => __DIR__ . '/../..' . '/includes/classes/Frontend/Enqueue.php',
+        'DogByteMarketing\\ProjectPlot\\Frontend_Loader' => __DIR__ . '/../..' . '/includes/classes/Frontend_Loader.php',
+        'DogByteMarketing\\ProjectPlot\\Log' => __DIR__ . '/../..' . '/includes/classes/Log.php',
+        'DogByteMarketing\\ProjectPlot\\Utils' => __DIR__ . '/../..' . '/includes/classes/Utils.php',
     );
 
     public static function getInitializer(ClassLoader $loader)

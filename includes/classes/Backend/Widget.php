@@ -36,6 +36,10 @@ class Widget {
    * @return void
    */
   public function add_dashboard_widget() {
+    if (!Utils::is_plugin_enabled()) {
+      return;
+    }
+
     wp_add_dashboard_widget(
       'projectplot_tasks_widget',        // Widget slug
       __('Recent Tasks', 'projectplot'), // Title
@@ -67,6 +71,7 @@ class Widget {
   
     if (empty($all_tasks)) {
       echo '<p>' . esc_html__('No tasks found.', 'projectplot') . '</p>';
+      $this->render_widget_actions();
       return;
     }
   
@@ -120,21 +125,28 @@ class Widget {
       $priority     = isset($this->priorities[$priority_key]) ? $this->priorities[$priority_key] : __('N/A', 'projectplot');
   
       echo '<tr>';
-      echo '<td><a href="' . esc_url(get_edit_post_link($task->ID)) . '">' . esc_html(get_the_title($task)) . '</a></td>';
+      echo '<td><a class="pp-open-task" data-pp-task-id="' . esc_attr((string) $task->ID) . '" href="' . esc_url(Tasks_App::overlay_url((int) $task->ID)) . '">' . esc_html(get_the_title($task)) . '</a></td>';
       echo '<td>' . esc_html($status) . '</td>';
       echo '<td>' . esc_html($priority) . '</td>';
       echo '</tr>';
     }
   
     echo '</tbody></table>';
-    $create_url = admin_url('post-new.php?post_type=task_dbm');
-    $view_url   = admin_url('edit.php?post_type=task_dbm');
+    $this->render_widget_actions();
+  }
+
+  /**
+   * Create / View All footer actions for the dashboard widget.
+   *
+   * @return void
+   */
+  private function render_widget_actions() {
+    $create_url = Tasks_App::overlay_url(0, true);
+    $view_url   = Tasks_App::overlay_url();
 
     echo '<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">';
-    echo '<a href="' . esc_url($create_url) . '" class="button button-primary">' . esc_html__('Create New Task', 'projectplot') . '</a>';
-    echo '<a href="' . esc_url($view_url) . '" class="button button-secondary">' . esc_html__('View All Tasks', 'projectplot') . '</a>';
+    echo '<a class="button button-primary pp-create-task" href="' . esc_url($create_url) . '">' . esc_html__('Create New Task', 'projectplot') . '</a>';
+    echo '<a class="button button-secondary pp-view-tasks" href="' . esc_url($view_url) . '">' . esc_html__('View All Tasks', 'projectplot') . '</a>';
     echo '</div>';
   }
-  
-  
 }

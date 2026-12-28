@@ -4,7 +4,6 @@ namespace DogByteMarketing\ProjectPlot\Backend;
 
 if (!defined('ABSPATH')) exit;
 
-use DogByteMarketing\ProjectPlot\Log;
 use DogByteMarketing\ProjectPlot\Utils;
 
 class Custom_Post_Type {
@@ -25,7 +24,7 @@ class Custom_Post_Type {
   public function init() {
     add_action('init', array($this, 'create_task_post_type'));
     add_action('add_meta_boxes', array($this, 'add_meta_boxes'));
-    add_action('save_post_task_dbm', array($this, 'maybe_send_to_clickup'), 20, 2);
+    add_action('save_post_task_dbm', array($this, 'save_task_meta'), 20, 2);
     add_filter('manage_task_posts_columns', array($this, 'add_task_columns'));
     add_action('manage_task_posts_custom_column', array($this, 'render_task_columns'), 10, 2);
     add_action('quick_edit_custom_box', array($this, 'quick_edit_custom_box'), 10, 2);
@@ -35,8 +34,6 @@ class Custom_Post_Type {
     add_action('pre_get_posts', array($this, 'exclude_complete_from_all_view'));
     add_action('pre_get_posts', array($this, 'orderby_priority'), 99);
     add_filter('manage_edit-task_sortable_columns', array($this, 'make_priority_sortable'));
-    add_action('before_delete_post', array($this, 'maybe_remove_from_clickup'));
-    add_action('trashed_post', array($this, 'maybe_remove_from_clickup'));
   }
   
   /**
@@ -57,7 +54,7 @@ class Custom_Post_Type {
         'search_items'       => __('Search Tasks', 'projectplot'),
         'not_found'          => __('No tasks found', 'projectplot'),
         'not_found_in_trash' => __('No tasks found in Trash', 'projectplot'),
-        'all_items'          => __('All Tasks', 'projectplot'),
+        'all_items'          => __('Tasks', 'projectplot'),
         'menu_name'          => __('Tasks', 'projectplot'),
         'name_admin_bar'     => __('Task', 'projectplot'),
       ),
@@ -447,14 +444,13 @@ class Custom_Post_Type {
   }
   
   /**
-   * Maybe send post to clickup
+   * Save task meta (priority and status) on post save.
    *
    * @param  int    $post_id The post ID
    * @param  object $post    The post object
    * @return void
    */
-  public function maybe_send_to_clickup($post_id, $post) {
-    // Prevent auto-saves and revisions
+  public function save_task_meta($post_id, $post) {
     if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
       return;
     }
@@ -462,8 +458,7 @@ class Custom_Post_Type {
     if (wp_is_post_revision($post_id)) {
       return;
     }
-  
-    // Only trigger on publish (skip drafts, pending, etc.)
+
     if ($post->post_status !== 'publish') {
       return;
     }
@@ -476,79 +471,16 @@ class Custom_Post_Type {
       return;
     }
 
-    Log::debug("Saving Priority");
-
     if (array_key_exists('task_priority', $_POST)) {
       $task_priority = sanitize_text_field(wp_unslash($_POST['task_priority']));
-
-      Log::debug("Setting task priority for {$post_id} to {$task_priority}");
-
       update_post_meta($post_id, '_task_priority', $task_priority);
     }
 
-    Log::debug("Saving Status");
-
     if (array_key_exists('task_status', $_POST)) {
       $task_status = sanitize_text_field(wp_unslash($_POST['task_status']));
-      
-      Log::debug("Setting task status for {$post_id} to {$task_status}");
-
+      $previous_status = (string) get_post_meta($post_id, '_task_status', true);
       update_post_meta($post_id, '_task_status', $task_status);
-    }
-
-    $task_id  = get_post_meta($post_id, '_task_id', true);
-    $title    = isset($post->post_title) ? $post->post_title : '';
-    $content  = $post->post_content ? $post->post_content : '';
-    $priority = isset($_POST['task_priority']) ? sanitize_text_field(wp_unslash($_POST['task_priority'])) : '';
-    $status   = isset($_POST['task_status']) ? sanitize_text_field(wp_unslash($_POST['task_status'])) : '';
-
-    $task    = array(
-      'task_id'     => $task_id ? $task_id : '',
-      'title'       => $title,
-      'description' => $content,
-      'priority'    => $priority,
-      'status'      => isset($this->statuses[$status]) ? $this->statuses[$status] : '',
-    );
-
-    $clickup     = new ClickUp();
-
-    if (!$task_id) {
-      $request = $clickup->maybe_create_clickup_task($task);
-    } else {
-      $request = $clickup->maybe_update_clickup_task($task);
-    }
-
-    if ($request) {
-      $body = isset($request['body']) ? json_decode($request['body'], true) : '';
-      $task = isset($body['data']['task']) ? $body['data']['task'] : '';
-
-      if ($task) {
-        update_post_meta($post_id, '_task_id', sanitize_text_field($task['id']));
-      }
-    }
-  }
-  
-  /**
-   * Maybe remove task from clickup
-   *
-   * @param  int  $post_id The post ID
-   * @return void
-   */
-  public function maybe_remove_from_clickup($post_id) {
-    if (get_post_type($post_id) !== 'task_dbm') {
-      return;
-    }
-
-    $task_id  = get_post_meta($post_id, '_task_id', true);
-
-    if ($task_id) {
-      $task    = array(
-        'task_id'     => $task_id,
-      );
-
-      $clickup = new ClickUp();
-
-      $clickup->maybe_delete_clickup_task($task);
+      Analytics::record_status($post_id, $task_status, $previous_status);
     }
   }
   

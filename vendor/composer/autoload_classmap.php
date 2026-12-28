@@ -7,4 +7,15 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
+    'DogByteMarketing\\ProjectPlot\\Backend\\API' => $baseDir . '/includes/classes/Backend/API.php',
+    'DogByteMarketing\\ProjectPlot\\Backend\\Custom_Post_Type' => $baseDir . '/includes/classes/Backend/Custom_Post_Type.php',
+    'DogByteMarketing\\ProjectPlot\\Backend\\JWT' => $baseDir . '/includes/classes/Backend/JWT.php',
+    'DogByteMarketing\\ProjectPlot\\Backend\\Tasks_App' => $baseDir . '/includes/classes/Backend/Tasks_App.php',
+    'DogByteMarketing\\ProjectPlot\\Backend\\Widget' => $baseDir . '/includes/classes/Backend/Widget.php',
+    'DogByteMarketing\\ProjectPlot\\Backend_Loader' => $baseDir . '/includes/classes/Backend_Loader.php',
+    'DogByteMarketing\\ProjectPlot\\Dependency_Loader' => $baseDir . '/includes/classes/Dependency_Loader.php',
+    'DogByteMarketing\\ProjectPlot\\Frontend\\Enqueue' => $baseDir . '/includes/classes/Frontend/Enqueue.php',
+    'DogByteMarketing\\ProjectPlot\\Frontend_Loader' => $baseDir . '/includes/classes/Frontend_Loader.php',
+    'DogByteMarketing\\ProjectPlot\\Log' => $baseDir . '/includes/classes/Log.php',
+    'DogByteMarketing\\ProjectPlot\\Utils' => $baseDir . '/includes/classes/Utils.php',
 );

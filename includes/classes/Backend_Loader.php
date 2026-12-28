@@ -5,9 +5,10 @@ namespace DogByteMarketing\ProjectPlot;
 if (!defined('ABSPATH')) exit;
 
 use DogByteMarketing\ProjectPlot\Backend\API;
-use DogByteMarketing\ProjectPlot\Backend\Admin;
-use DogByteMarketing\ProjectPlot\Backend\Enqueue;
 use DogByteMarketing\ProjectPlot\Backend\Custom_Post_Type;
+use DogByteMarketing\ProjectPlot\Backend\Projects;
+use DogByteMarketing\ProjectPlot\Backend\Tags;
+use DogByteMarketing\ProjectPlot\Backend\Tasks_App;
 use DogByteMarketing\ProjectPlot\Backend\Widget;
 
 class Backend_Loader {
@@ -42,45 +43,47 @@ class Backend_Loader {
    * @return void
    */
   public function init() {
-    $this->load_enqueue();
-    $this->load_admin();
+    $this->load_projects();
     $this->load_custom_post_type();
+    $this->load_tasks_app();
     $this->load_widget();
     $this->load_api();
   }
   
   /**
-   * Load UI
+   * Create project tables when the stored schema is older.
    *
    * @return void
    */
-  public function load_enqueue() {
-    $gui = new Enqueue($this->plugin, $this->version);
-    $gui->init();
+  public function load_projects() {
+    add_action('init', array($this, 'install_projects'));
   }
-  
+
   /**
-   * Load Admin
-   *
    * @return void
    */
-  public function load_admin() {
-    $admin = new Admin();
-    $admin->init();
+  public function install_projects() {
+    Projects::maybe_install();
+    Tags::maybe_install();
   }
-  
-  /**
-   * Load Custom Post Type
-   *
-   * @return void
-   */
+
   public function load_custom_post_type() {
     $custom_post_type = new Custom_Post_Type();
     $custom_post_type->init();
   }
   
   /**
-   * Load Custom Post Type
+   * Load fullscreen Tasks admin app
+   *
+   * @return void
+   */
+  public function load_tasks_app() {
+    $tasks_app = new Tasks_App($this->plugin, $this->version);
+    $tasks_app->init();
+  }
+
+  /**
+   * Load dashboard widget
    *
    * @return void
    */

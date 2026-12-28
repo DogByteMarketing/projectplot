@@ -1,8 +1,14 @@
 # Exclude hidden files
 .git
+.pcpignore
+.cursor/
 
 # Exclude development and build files
 node_modules/
+scripts/
+src/
+screenshots/
+package.json
 composer.lock
 package-lock.json
 webpack.config.js
@@ -14,3 +20,5 @@ phpunit.xml
 # Exclude local environment files
 .env
 *.log
+
+TODO
