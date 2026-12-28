@@ -44,7 +44,7 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site. Pr
 * Optional API token and the admin user id it acts as, when an administrator sets one
 * Per-user preferences (user meta): keyboard shortcut, admin bar Tasks link, and remember session
 * Login token version (user meta) so tokens can be invalidated when a password changes
-* Temporary login rate-limit data (IP and username hashed into a short-lived transient) to reduce brute-force attempts
+* Temporary login rate-limit data (connecting IP address and username hashed into a short-lived transient) to reduce brute-force attempts. The IP comes from the web server connection
 * Optional debug log files under uploads when debug mode is enabled
 * A task export the user downloads from Settings. The file includes titles, descriptions, status, priority, tags, due dates, created dates, project names, assignee usernames, and parent links. Import writes those tasks onto the site
 * An analytics CSV the user downloads. The file includes task titles, status, priority, assignee names, project names, tags, created dates, due dates, completion dates, overdue state, and whether the row is a subtask
@@ -53,6 +53,7 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site. Pr
 
 * WordPress user accounts (id, login, display name) for assignee and project member pickers; avatars may use WordPress/`get_avatar_url` (often Gravatar) and can cause browser requests to that avatar provider
 * WordPress logged-in session cookies and REST nonces for editors using the admin Tasks UI (core WordPress auth)
+* Connecting IP address from the web server during login attempts, used for rate limiting. ProjectPlot does not use `X-Forwarded-For` for this
 * Browser `localStorage` in wp-admin for task and settings caches, theme, menu order, last open screen, and whether the projects menu is expanded (on the user's machine)
 
 ### External links

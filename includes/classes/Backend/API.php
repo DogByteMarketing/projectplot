@@ -386,7 +386,7 @@ class API {
     $password = isset($params['password']) ? (string) $params['password'] : '';
 
     if ($username === '' || $password === '') {
-      $this->record_login_failure($request, $username);
+      $this->record_login_failure($username);
       return new \WP_Error(
         'projectplot_invalid_credentials',
         __('Invalid username or password.', 'projectplot'),
@@ -396,7 +396,7 @@ class API {
 
     $user = wp_authenticate($username, $password);
     if (is_wp_error($user)) {
-      $this->record_login_failure($request, $username);
+      $this->record_login_failure($username);
       return new \WP_Error(
         'projectplot_invalid_credentials',
         __('Invalid username or password.', 'projectplot'),
@@ -405,7 +405,7 @@ class API {
     }
 
     if (!user_can($user, 'edit_posts')) {
-      $this->record_login_failure($request, $username);
+      $this->record_login_failure($username);
       return new \WP_Error(
         'projectplot_forbidden',
         __('This account cannot access ProjectPlot.', 'projectplot'),
@@ -413,7 +413,7 @@ class API {
       );
     }
 
-    $this->clear_login_failures($request, $username);
+    $this->clear_login_failures($username);
     $token = JWT::encode((int) $user->ID);
 
     return rest_ensure_response(array(
@@ -423,20 +423,11 @@ class API {
   }
 
   /**
-   * Client IP for rate limiting (best effort behind proxies).
+   * Connecting IP for rate limiting. Proxy headers are ignored because they can be spoofed.
    *
-   * @param \WP_REST_Request $request
    * @return string
    */
-  private function login_client_ip(\WP_REST_Request $request) {
-    $forwarded = $request->get_header('X-Forwarded-For');
-    if (is_string($forwarded) && $forwarded !== '') {
-      $parts = explode(',', $forwarded);
-      $ip = trim($parts[0]);
-      if (filter_var($ip, FILTER_VALIDATE_IP)) {
-        return $ip;
-      }
-    }
+  private function login_client_ip() {
     $remote = isset($_SERVER['REMOTE_ADDR'])
       ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))
       : '';
@@ -444,12 +435,11 @@ class API {
   }
 
   /**
-   * @param \WP_REST_Request $request
-   * @param string           $username
+   * @param string $username
    * @return string
    */
-  private function login_rate_key(\WP_REST_Request $request, $username = '') {
-    $ip = $this->login_client_ip($request);
+  private function login_rate_key($username = '') {
+    $ip = $this->login_client_ip();
     $user_part = $username !== '' ? strtolower($username) : '';
     return 'pp_login_' . md5($ip . '|' . $user_part);
   }
@@ -463,7 +453,7 @@ class API {
     $username = is_array($params) && isset($params['username'])
       ? sanitize_text_field((string) $params['username'])
       : '';
-    $key = $this->login_rate_key($request, $username);
+    $key = $this->login_rate_key($username);
     $data = get_transient($key);
     if (!is_array($data)) {
       return true;
@@ -481,12 +471,11 @@ class API {
   }
 
   /**
-   * @param \WP_REST_Request $request
-   * @param string           $username
+   * @param string $username
    * @return void
    */
-  private function record_login_failure(\WP_REST_Request $request, $username) {
-    $key = $this->login_rate_key($request, $username);
+  private function record_login_failure($username) {
+    $key = $this->login_rate_key($username);
     $data = get_transient($key);
     if (!is_array($data)) {
       $data = array('failures' => 0, 'locked_until' => 0);
@@ -499,13 +488,12 @@ class API {
   }
 
   /**
-   * @param \WP_REST_Request $request
-   * @param string           $username
+   * @param string $username
    * @return void
    */
-  private function clear_login_failures(\WP_REST_Request $request, $username) {
-    delete_transient($this->login_rate_key($request, $username));
-    delete_transient($this->login_rate_key($request, ''));
+  private function clear_login_failures($username) {
+    delete_transient($this->login_rate_key($username));
+    delete_transient($this->login_rate_key(''));
   }
 
   /**
