@@ -4320,6 +4320,11 @@ body.pp-tasks-overlay-open #wpadminbar {
   display: none;
 }
 
+.pp-tasks-overlay .side-nav-collapsed .pp-project-nav-main > .side-nav-item {
+  width: 100%;
+  flex: 1 1 auto;
+}
+
 .pp-tasks-overlay .pp-nav-dot {
   width: 8px;
   height: 8px;
@@ -5523,6 +5528,11 @@ body.pp-tasks-overlay-open #wpadminbar {
     justify-content: center;
     padding-left: 0;
     padding-right: 0;
+  }
+
+  .pp-tasks-overlay .pp-project-nav-main > .side-nav-item {
+    width: 100%;
+    flex: 1 1 auto;
   }
 
   .pp-tasks-overlay .page-bar {
