@@ -356,6 +356,14 @@ class API {
    * @return \WP_REST_Response|\WP_Error
    */
   public function auth_login(\WP_REST_Request $request) {
+    if (!Utils::is_plugin_enabled()) {
+      return new \WP_Error(
+        'projectplot_disabled',
+        __('ProjectPlot is disabled.', 'projectplot'),
+        array('status' => 403)
+      );
+    }
+
     if (!Utils::is_api_enabled()) {
       return new \WP_Error(
         'projectplot_api_disabled',
@@ -570,6 +578,10 @@ class API {
    * @return bool
    */
   public function validate_request_auth(\WP_REST_Request $request) {
+    if (!Utils::is_plugin_enabled()) {
+      return false;
+    }
+
     return $this->authenticate_request($request);
   }
 
@@ -590,6 +602,9 @@ class API {
    * @return bool
    */
   public function validate_media_upload(\WP_REST_Request $request) {
+    if (!Utils::is_plugin_enabled()) {
+      return false;
+    }
     if (!$this->authenticate_request($request)) {
       return false;
     }

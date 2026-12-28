@@ -36,6 +36,10 @@ class Widget {
    * @return void
    */
   public function add_dashboard_widget() {
+    if (!Utils::is_plugin_enabled()) {
+      return;
+    }
+
     wp_add_dashboard_widget(
       'projectplot_tasks_widget',        // Widget slug
       __('Recent Tasks', 'projectplot'), // Title

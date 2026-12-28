@@ -117,6 +117,22 @@ class Utils {
   }
 
   /**
+   * Whether ProjectPlot is turned on for this site.
+   *
+   * Missing values stay on so existing sites keep working.
+   *
+   * @return bool
+   */
+  public static function is_plugin_enabled() {
+    $value = self::get_option('general', 'enabled');
+    if ($value === '' || $value === null) {
+      return true;
+    }
+
+    return $value === true || $value === 1 || $value === '1';
+  }
+
+  /**
    * Whether outside apps may use the ProjectPlot API.
    *
    * Missing values stay on so existing sites keep working.

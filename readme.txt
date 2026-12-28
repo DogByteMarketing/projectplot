@@ -34,7 +34,7 @@ ProjectPlot is a powerful and intuitive WordPress plugin that transforms your Wo
 
 We are not lawyers and always recommend doing your own compliance research into third party plugins, libraries, ect, as we've seen other plugins not be in compliance with these regulations.
 
-Front-end assets for the Tasks admin app are loaded from your WordPress site.
+Front-end assets for the Tasks admin app are loaded from your WordPress site. ProjectPlot does not set its own cookies.
 
 ### General
 
@@ -44,20 +44,30 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site.
 ### WordPress plugin (stored on your server)
 
 * Task posts (`task_dbm`): title, description/HTML content, author, and dates
-* Task meta: status, priority, parent/subtask relationship, assignee user id
-* Task activity log: user id, display name, timestamp, and change details (for example status or assignee updates)
+* Task meta: status, priority, due date, project, tags, parent/subtask relationship, assignee user id, and completion time
+* Task activity log: user id, display name, timestamp, and change details (for example status, assignee, tags, or title updates). Inbox is built from this activity and is not stored separately
+* Projects: name, description, icon, owner user id, start date, due date, status, and timestamps
+* Project members: project id, user id, and role
+* Tags: name, description, color, and timestamps
 * Uploaded images used in task descriptions (WordPress Media Library)
-* Plugin settings (site options such as enabled, debug, admin bar link, default shortcut)
-* Per-user keyboard shortcut preference (user meta)
+* Plugin settings (site options such as enabled, debug, API enabled, and default shortcut)
+* Optional API token and the admin user id it acts as, when an administrator sets one
+* Per-user preferences (user meta): keyboard shortcut, admin bar Tasks link, and remember session
 * JWT token version (user meta) so desktop tokens can be invalidated when a password changes
 * Temporary login rate-limit data (IP and username hashed into a short-lived transient) to reduce brute-force attempts
 * Optional debug log files under uploads when debug mode is enabled
+* A task export the user downloads from Settings. The file includes titles, descriptions, status, priority, tags, due dates, created dates, project names, assignee usernames, and parent links. Import writes those tasks onto the site
+* An analytics CSV the user downloads. The file includes task titles, status, priority, assignee names, project names, tags, created dates, due dates, completion dates, overdue state, and whether the row is a subtask
 
 ### WordPress plugin (used but not stored by ProjectPlot)
 
-* WordPress user accounts (id, login, display name) for assignee pickers; avatars may use WordPress/`get_avatar_url` (often Gravatar) and can cause browser requests to that avatar provider
-* WordPress logged-in session cookies and REST nonces for editors using the admin Tasks UI (core WordPress auth; ProjectPlot does not set its own cookies)
-* Browser `localStorage` caches in wp-admin for tasks/settings to speed up the UI (on the user's machine)
+* WordPress user accounts (id, login, display name) for assignee and project member pickers; avatars may use WordPress/`get_avatar_url` (often Gravatar) and can cause browser requests to that avatar provider
+* WordPress logged-in session cookies and REST nonces for editors using the admin Tasks UI (core WordPress auth)
+* Browser `localStorage` in wp-admin for task and settings caches, theme, menu order, last open screen, and whether the projects menu is expanded (on the user's machine)
+
+### External links
+
+* The Support screen links to the WordPress.org plugin forum and reviews. Visiting those pages is optional and may be subject to WordPress.org privacy practices
 
 ### Desktop app (ProjectPlot desktop)
 
@@ -100,7 +110,6 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site.
 * Updated: Task API payloads with parent_id, assignee, and activity
 * Updated: Dashboard widget Create/View Task links open the Tasks app
 * Removed: Classic Add New Task admin flow (create/edit in the app instead)
-* Removed: Old settings admin page
 
 = 1.2.0 =
 * Added: Subtask support via parent_id on create, update, and task responses

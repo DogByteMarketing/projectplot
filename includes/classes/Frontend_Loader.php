@@ -41,9 +41,7 @@ class Frontend_Loader {
    * @return void
    */
   public function init() {
-    $enabled = Utils::get_option('general', 'enabled');
-
-    if ($enabled) {
+    if (Utils::is_plugin_enabled()) {
       $this->load_enqueue();
     }
   }

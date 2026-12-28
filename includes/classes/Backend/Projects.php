@@ -339,6 +339,23 @@ class Projects {
       return new \WP_Error('projectplot_project_missing', __('Project not found.', 'projectplot'), array('status' => 404));
     }
     $current = $rows[0];
+    if (!is_array($params)) {
+      $params = array();
+    }
+    // Partial updates must keep omitted fields. A name-only save should not clear dates.
+    $keep = array(
+      'name'        => (string) $current['name'],
+      'description' => (string) $current['description'],
+      'icon'        => (string) $current['icon'],
+      'status'      => (string) $current['status'],
+      'start_date'  => !empty($current['start_date']) ? (string) $current['start_date'] : '',
+      'due_date'    => !empty($current['due_date']) ? (string) $current['due_date'] : '',
+    );
+    foreach ($keep as $key => $value) {
+      if (!array_key_exists($key, $params)) {
+        $params[$key] = $value;
+      }
+    }
     $clean = self::sanitize_payload($params, false);
     if (is_wp_error($clean)) {
       return $clean;

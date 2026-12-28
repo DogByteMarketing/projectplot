@@ -80,6 +80,10 @@ class Tasks_App {
       return;
     }
 
+    if (!Utils::is_plugin_enabled()) {
+      return;
+    }
+
     if (!Utils::shows_admin_bar_tasks(get_current_user_id())) {
       return;
     }
@@ -130,6 +134,10 @@ class Tasks_App {
    * @return void
    */
   public function maybe_redirect_post_new() {
+    if (!$this->can_use_overlay()) {
+      return;
+    }
+
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin routing via query args; redirect only.
     $post_type = isset($_GET['post_type']) ? sanitize_key(wp_unslash($_GET['post_type'])) : '';
     if ($post_type !== 'task_dbm') {
@@ -146,6 +154,10 @@ class Tasks_App {
    * @return void
    */
   public function maybe_redirect_post_edit() {
+    if (!$this->can_use_overlay()) {
+      return;
+    }
+
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin routing via query args; redirect only.
     if (!isset($_GET['post'], $_GET['action']) || sanitize_key(wp_unslash($_GET['action'])) !== 'edit') {
       return;
@@ -170,7 +182,7 @@ class Tasks_App {
    * @return void
    */
   public function maybe_redirect_all_tasks() {
-    if (!$this->is_all_tasks_screen()) {
+    if (!$this->can_use_overlay() || !$this->is_all_tasks_screen()) {
       return;
     }
 
@@ -210,7 +222,7 @@ class Tasks_App {
    * @return void
    */
   public function enqueue_admin_assets() {
-    if (!current_user_can('edit_posts')) {
+    if (!$this->can_use_overlay()) {
       return;
     }
 
@@ -261,6 +273,9 @@ class Tasks_App {
         'overlayMode' => true,
         'canManageSettings' => $can_manage,
         'canEditSettings'   => $can_edit,
+        'pluginEnabled' => Utils::is_plugin_enabled(),
+        'timezone'    => wp_timezone_string(),
+        'today'       => current_time('Y-m-d'),
         'shortcutNewTask' => Utils::get_user_shortcut_new_task(get_current_user_id()),
         'settings' => $settings,
         'support'  => array(
@@ -345,7 +360,7 @@ class Tasks_App {
    * @return void
    */
   public function render_overlay_mount() {
-    if (!current_user_can('edit_posts')) {
+    if (!$this->can_use_overlay()) {
       return;
     }
     ?>
@@ -353,6 +368,20 @@ class Tasks_App {
       <div id="projectplot-tasks-root" class="pp-shell" aria-live="polite"></div>
     </div>
     <?php
+  }
+
+  /**
+   * Editors can use the overlay while the plugin is on.
+   * Admins can still open it when it is off so they can turn it back on.
+   *
+   * @return bool
+   */
+  private function can_use_overlay() {
+    if (!current_user_can('edit_posts')) {
+      return false;
+    }
+
+    return Utils::is_plugin_enabled() || current_user_can('manage_options');
   }
 
 }
