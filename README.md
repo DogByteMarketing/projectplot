@@ -43,7 +43,7 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site. Pr
 * Plugin settings (site options such as enabled, debug, API enabled, and default shortcut)
 * Optional API token and the admin user id it acts as, when an administrator sets one
 * Per-user preferences (user meta): keyboard shortcut, admin bar Tasks link, and remember session
-* JWT token version (user meta) so desktop tokens can be invalidated when a password changes
+* Login token version (user meta) so tokens can be invalidated when a password changes
 * Temporary login rate-limit data (IP and username hashed into a short-lived transient) to reduce brute-force attempts
 * Optional debug log files under uploads when debug mode is enabled
 * A task export the user downloads from Settings. The file includes titles, descriptions, status, priority, tags, due dates, created dates, project names, assignee usernames, and parent links. Import writes those tasks onto the site
@@ -59,15 +59,6 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site. Pr
 
 * The Support screen links to the WordPress.org plugin forum and reviews. Visiting those pages is optional and may be subject to WordPress.org privacy practices
 
-### Desktop app (ProjectPlot desktop)
-
-* Project connection profiles on the device (site URL, project name, connected user id/name)
-* Auth tokens (JWT) stored on the device; encrypted with OS secure storage when available
-* Local-only projects store tasks in browser `localStorage` on the device
-* UI preferences (theme, default view, shortcut) in `localStorage`
-* Passwords are sent only to your WordPress site during login and are not stored by the desktop app after a token is issued
-* Optional user-initiated export files may include tasks/profiles; auth tokens are only included if explicitly enabled
-
 ## Installation
 
 1. Backup your WordPress site.
@@ -82,25 +73,20 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site. Pr
 ## Changelog
 
 ### 1.2.0
-* Added: Subtask support via `parent_id` on create, update, and task responses
-* Added: REST DELETE `/tasks/{id}` with cascade delete for descendant subtasks
-* Added: Parent validation (must exist, cannot be self, cannot create cycles)
-* Added: Full-screen Tasks admin app (List and Board)
-* Added: Subtasks via parent_id
+* Added: Full-screen Tasks admin app with List and Board views
+* Added: Dashboard, Inbox, Analytics, My Tasks, All Tasks, and Calendar
+* Added: Subtasks, with parent validation so a task cannot be its own parent or create a cycle
 * Added: Task assignees
 * Added: Task activity history
-* Added: JWT login for desktop/API clients
-* Added: Cookie auth so editors can use the task API from wp-admin
-* Added: REST DELETE for tasks with cascade delete of subtasks
-* Added: REST media upload for task images
-* Added: REST settings get/update for admins
-* Added: Assignable users endpoint
+* Added: Task tags, with a tag catalog for create, edit, delete, delete unused, and merge
+* Added: Projects with members, roles, archive, restore, and delete
+* Added: Optional project and due date on tasks
+* Added: Project permissions for viewing and editing tasks
+* Added: Analytics report with filters, charts, drill-down, and CSV export
 * Added: Admin bar Tasks link that opens the app
-* Added: Parent validation (must exist, cannot be self, cannot create cycles)
-* Updated: Task API payloads with parent_id, assignee, and activity
-* Updated: Dashboard widget Create/View Task links open the Tasks app
-* Updated: Task API payloads include `parent_id` (`null` when the task is a root)
-* Removed: Classic Add New Task admin flow (create/edit in the app instead)
+* Updated: Dashboard widget Create and View Task links open the Tasks app
+* Updated: Due dates treated as calendar days in the WordPress timezone
+* Bugfix: Name-only project updates keep omitted start and due dates
 
 ### 1.1.0
 * Added: API so you can access tasks in other applications without going to the backend
