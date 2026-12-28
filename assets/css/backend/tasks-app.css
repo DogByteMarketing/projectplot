@@ -2194,7 +2194,7 @@
 .pp-tasks-overlay .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 60;
   background: var(--backdrop);
   display: grid;
   place-items: center;
@@ -3579,12 +3579,14 @@ body.pp-tasks-overlay-open #wpadminbar {
 
 @media (max-width: 900px) {
   .pp-tasks-overlay .settings-page-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: 168px minmax(0, 1fr);
   }
 
   .pp-tasks-overlay .settings-page-nav {
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    padding: 10px 8px;
+    overflow: auto;
   }
 
   .pp-tasks-overlay .settings-group {
@@ -4532,7 +4534,7 @@ body.pp-tasks-overlay-open #wpadminbar {
 .pp-tasks-overlay .pp-project-modal {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4674,6 +4676,14 @@ body.pp-tasks-overlay-open #wpadminbar {
   color: var(--foreground);
   text-align: left;
   font-size: 12px;
+}
+
+.pp-tasks-overlay .pp-cal-agenda {
+  display: none;
+}
+
+.pp-tasks-overlay .settings-page-subnav {
+  display: none;
 }
 
 .pp-tasks-overlay .pp-delete-confirm {
@@ -5476,5 +5486,237 @@ body.pp-tasks-overlay-open #wpadminbar {
   .pp-tasks-overlay .pp-tags-table th:nth-child(5),
   .pp-tasks-overlay .pp-tags-table td:nth-child(5) {
     display: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .pp-tasks-overlay .desktop-shell {
+    --side-nav-width: 72px;
+  }
+
+  .pp-tasks-overlay .side-nav-section-label,
+  .pp-tasks-overlay .side-nav-label,
+  .pp-tasks-overlay .pp-project-nav-sub,
+  .pp-tasks-overlay .pp-nav-mini {
+    display: none;
+  }
+
+  .pp-tasks-overlay .side-nav {
+    padding-left: 8px;
+    padding-right: 8px;
+    overflow-x: hidden;
+  }
+
+  .pp-tasks-overlay .side-nav-brand {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+    overflow: hidden;
+  }
+
+  .pp-tasks-overlay .side-nav-logo {
+    width: 100%;
+    height: auto;
+  }
+
+  .pp-tasks-overlay .side-nav .side-nav-item {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .pp-tasks-overlay .page-bar {
+    height: auto;
+    min-height: var(--chrome-bar-height);
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 8px 0;
+  }
+
+  .pp-tasks-overlay .page-bar-copy h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pp-tasks-overlay .task-list-row,
+  .pp-tasks-overlay .task-list-subtask-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: start;
+  }
+
+  .pp-tasks-overlay .task-list-main,
+  .pp-tasks-overlay .task-list-subtask-main {
+    grid-column: 1 / -1;
+  }
+
+  .pp-tasks-overlay .task-list-status {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .pp-tasks-overlay .task-list-priority {
+    grid-column: 3;
+  }
+
+  .pp-tasks-overlay .task-title-cluster {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pp-tasks-overlay .task-title-text,
+  .pp-tasks-overlay .task-title-row .task-title-text,
+  .pp-tasks-overlay .task-list-subtask-title,
+  .pp-tasks-overlay .task-list-subtask-open {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+
+  .pp-tasks-overlay .kanban {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .pp-tasks-overlay .task-card-top {
+    align-items: flex-start;
+  }
+
+  .pp-tasks-overlay .pp-cal-day {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    min-height: 52px;
+    padding: 4px;
+    gap: 3px;
+  }
+
+  .pp-tasks-overlay .pp-cal-day > span {
+    flex: 1 0 100%;
+    font-weight: 600;
+  }
+
+  .pp-tasks-overlay .pp-cal-dow {
+    text-align: center;
+  }
+
+  .pp-tasks-overlay .pp-cal-day button.pp-cal-task {
+    width: 8px;
+    height: 8px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: var(--accent);
+    font-size: 0;
+    line-height: 0;
+    overflow: hidden;
+  }
+
+  .pp-tasks-overlay .pp-cal-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pp-tasks-overlay .pp-cal-agenda-day {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel);
+  }
+
+  .pp-tasks-overlay .pp-cal-agenda-date {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .pp-tasks-overlay .pp-cal-agenda button.pp-cal-task {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel-soft);
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    overflow: visible;
+  }
+
+  .pp-tasks-overlay .settings-page-card {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .pp-tasks-overlay .settings-page-nav {
+    padding: 8px 6px;
+  }
+
+  .pp-tasks-overlay .settings-page-nav-label,
+  .pp-tasks-overlay .settings-page-nav-sub {
+    display: none !important;
+  }
+
+  .pp-tasks-overlay .settings-page-nav-label:not(:first-child) + .settings-page-nav-item {
+    margin-top: 8px;
+    padding-top: 12px !important;
+    border-top: 1px solid var(--border);
+    border-radius: 0 !important;
+  }
+
+  .pp-tasks-overlay .settings-page-nav-item {
+    position: relative !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    padding: 10px 0 !important;
+  }
+
+  .pp-tasks-overlay .settings-page-nav-item > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .pp-tasks-overlay .settings-page-main {
+    padding: 16px 14px;
+  }
+
+  .pp-tasks-overlay .settings-page-subnav {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .pp-tasks-overlay .settings-page-subnav button {
+    background: var(--panel-soft);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+  }
+
+  .pp-tasks-overlay .settings-page-subnav button.is-active {
+    background: var(--accent);
+    color: var(--color-white);
+    border-color: var(--accent);
+  }
+
+  .pp-tasks-overlay .theme-choice {
+    flex-direction: column;
+  }
+
+  .pp-tasks-overlay .theme-choice-item {
+    width: 100% !important;
   }
 }

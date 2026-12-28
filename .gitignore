@@ -1,10 +1,12 @@
 # Exclude hidden files
 .git
+.pcpignore
 
 # Exclude development and build files
 node_modules/
 scripts/
 src/
+screenshots/
 package.json
 composer.lock
 package-lock.json
