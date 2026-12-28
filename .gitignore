@@ -1,6 +1,7 @@
 # Exclude hidden files
 .git
 .pcpignore
+.cursor/
 
 # Exclude development and build files
 node_modules/

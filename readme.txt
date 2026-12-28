@@ -88,8 +88,8 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site. Pr
 
 == Screenshots ==
 
-1. Preview
-2. Settings
+1. Dashboard
+2. Task
 
 
 == Changelog ==

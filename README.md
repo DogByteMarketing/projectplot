@@ -76,8 +76,8 @@ Front-end assets for the Tasks admin app are loaded from your WordPress site. Pr
 
 ## Screenshots
 
-![Preview](.wordpress-org/screenshot-1.jpg)
-![Plugin Settings](.wordpress-org/screenshot-2.jpg)
+![Dashboard](.wordpress-org/screenshot-1.jpg)
+![Task](.wordpress-org/screenshot-2.jpg)
 
 ## Changelog
 
